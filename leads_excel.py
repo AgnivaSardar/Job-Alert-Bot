@@ -114,8 +114,39 @@ def _passes_min_ctc(low_s: str, high_s: str) -> bool:
     return True
 
 
+def _clean_url_for_dedup(url: str) -> str:
+    import re
+    from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
+    u = (url or "").strip().rstrip("/")
+    if not u:
+        return ""
+    p = urlparse(u)
+    host = p.netloc.lower()
+    path = re.sub(r"/en-us/", "/", p.path, flags=re.I)
+    if "indeed.com" in host and "jk=" in p.query:
+        qs = parse_qs(p.query)
+        q = urlencode({"jk": qs["jk"][0]}) if "jk" in qs else ""
+        return urlunparse((p.scheme.lower(), host, path, "", q, ""))
+    if "workable.com" in host:
+        m = re.search(r"/j/([A-Za-z0-9]+)", path)
+        if m:
+            return f"https://apply.workable.com/j/{m.group(1)}"
+    qs = {k: v for k, v in parse_qs(p.query).items() if k.lower() not in ("gh_jid", "utm_source", "utm_medium", "utm_campaign", "bb")}
+    q = urlencode(qs, doseq=True) if qs else ""
+    return urlunparse((p.scheme.lower(), host, path.rstrip("/"), "", q, "")).lower()
+
+
+def _norm_title_for_dedup(title: str) -> str:
+    import re
+    t = (title or "").strip().lower()
+    # Strip trailing req-id / metadata parentheticals like (10627794; ...), (R5061434), (2 positions)
+    t = re.sub(r"\s*\((?:\d+|r\d+|jr\d+|req\s*\d+|job\s+\d+|linkedin\s+\d+|greenhouse\s+\d+|workday\s+\w+|keka\s+\d+|2 positions|3 positions|sey\w+|cmv\w+)[^)]*\)\s*$", "", t, flags=re.I)
+    t = re.sub(r"[^a-z0-9]+", " ", t).strip()
+    return t
+
+
 def _canon_key(title: str, url: str) -> str:
-    return f"{(title or '').strip().lower()}|{(url or '').rstrip('/').strip().lower()}"
+    return f"{_norm_title_for_dedup(title)}|{_clean_url_for_dedup(url)}"
 
 
 def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XLSX_FILE) -> int:
@@ -195,8 +226,21 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
             "high_ctc": high_v,
         }
 
+    # Deduplicate same company + normalized title across different URLs (prefer non-Lead status)
+    deduped_by_title: Dict[tuple, Dict[str, str]] = {}
+    for r in merged.values():
+        tk = (r["company"].lower(), _norm_title_for_dedup(r["title"]))
+        prev = deduped_by_title.get(tk)
+        if prev is None:
+            deduped_by_title[tk] = r
+        else:
+            prev_score = (prev["status"] != "Lead", bool(prev["date_added"]), len(prev["title"]))
+            curr_score = (r["status"] != "Lead", bool(r["date_added"]), len(r["title"]))
+            if curr_score > prev_score:
+                deduped_by_title[tk] = r
+
     # Sort lexicographically by company (case-insensitive), then title
-    ordered = sorted(merged.values(), key=lambda r: (r["company"].lower(), r["title"].lower(), r["url"].lower()))
+    ordered = sorted(deduped_by_title.values(), key=lambda r: (r["company"].lower(), r["title"].lower(), r["url"].lower()))
 
     wb = openpyxl.Workbook()
     ws = wb.active
