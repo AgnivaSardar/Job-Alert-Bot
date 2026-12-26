@@ -589,16 +589,15 @@ async def run_aggregators(filters: Dict[str, Any]) -> Tuple[List[Dict[str, Any]]
     all_jobs: List[Dict[str, Any]] = []
     traces: List[Dict[str, Any]] = []
     async with CurlAsyncSession(impersonate="chrome", max_clients=20, timeout=15) as s:
-        res_unstop, res_yc, res_vc, res_is, res_li, res_ig, res_waf = await asyncio.gather(
+        res_unstop, res_yc, res_vc, res_li, res_ig, res_waf = await asyncio.gather(
             probe_unstop(s, filters),
             probe_yc_jobs(s, filters),
             probe_vc_boards(s, filters),
-            probe_internshala(s, filters),
             probe_linkedin_guest(s, filters),
             probe_indeed_and_glassdoor(s, filters),
             probe_walled_boards(s),
         )
-        for jobs_list, tr in (res_unstop, res_yc, res_vc, res_is, res_li):
+        for jobs_list, tr in (res_unstop, res_yc, res_vc, res_li):
             all_jobs.extend(jobs_list)
             traces.append(tr)
         ig_jobs, _, ig_traces = res_ig
