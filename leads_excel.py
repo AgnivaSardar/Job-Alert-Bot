@@ -17,6 +17,8 @@ LEADS_XLSX_FILE = Path("job_leads.xlsx")
 TAB_NAME = "Job Leads"
 HEADERS = ["Company", "Role", "Location", "Apply link", "Pay", "Date applied", "Status", "Low CTC (LPA)", "High CTC (LPA)"]
 MIN_CTC_LPA = 9.0
+MIN_LOW_CTC_LPA = 8.0
+EXCLUDED_COMPANIES = {"college kaksha"}
 STATUS_OPTIONS = [
     "Lead", "Applied", "Under Review", "Shortlisted",
     "OA / Assessment", "Interviewing", "Offer",
@@ -113,13 +115,41 @@ def _to_int_ctc(val: str) -> str:
         return ""
 
 
-def _passes_min_ctc(low_s: str, high_s: str) -> bool:
-    """Drop roles whose known/estimated High CTC is < 9 LPA."""
+def _estimate_ctc_with_gemini(company: str, title: str) -> tuple:
+    """Query Gemini API for entry-level SDE/tech PPO CTC (low, high) in LPA."""
+    import os, re, urllib.request
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key or not company:
+        return "", ""
+    prompt = (
+        f"Estimate the typical entry-level SDE/tech full-time PPO total CTC range in India (in LPA, integers only) "
+        f"for company '{company}' and role '{title}'. Reply ONLY in format: LOW-HIGH (e.g. 10-16)."
+    )
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
+    body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
     try:
-        if high_s:
-            return float(high_s) >= MIN_CTC_LPA
-        if low_s:
-            return float(low_s) >= MIN_CTC_LPA
+        req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        txt = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+        nums = re.findall(r"\d+(?:\.\d+)?", txt)
+        if len(nums) >= 2:
+            return _to_int_ctc(nums[0]), _to_int_ctc(nums[1])
+        if len(nums) == 1:
+            v = _to_int_ctc(nums[0])
+            return v, v
+    except Exception:
+        pass
+    return "", ""
+
+
+def _passes_min_ctc(low_s: str, high_s: str) -> bool:
+    """Drop roles whose known/estimated Low CTC < 8 LPA or High CTC < 9 LPA."""
+    try:
+        if low_s and float(low_s) < MIN_LOW_CTC_LPA:
+            return False
+        if high_s and float(high_s) < MIN_CTC_LPA:
+            return False
     except ValueError:
         pass
     return True
@@ -237,12 +267,18 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
     for m in matches:
         u = str(m.get("url") or "").strip()
         t = str(m.get("title") or "").strip()
+        comp_str = str(m.get("company") or "").strip()
+        if not t or not u or comp_str.lower() in EXCLUDED_COMPANIES:
+            continue
         ck = _canon_key(t, u)
         ctc_raw = str(m.get("ctc") or "").strip()
         low_v, high_v = _parse_lpa_range(ctc_raw)
-        comp_str = str(m.get("company") or "").strip()
         if (not low_v and not high_v) and comp_str.lower() in ctc_map:
             low_v, high_v = ctc_map[comp_str.lower()]
+        if not low_v or not high_v:
+            g_lo, g_hi = _estimate_ctc_with_gemini(comp_str, t)
+            low_v = low_v or g_lo
+            high_v = high_v or g_hi
         if not _passes_min_ctc(low_v, high_v):
             continue
         merged[ck] = {
@@ -260,6 +296,8 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
     # Deduplicate same company + job_id (if present) or normalized title across different URLs
     deduped_by_title: Dict[tuple, Dict[str, str]] = {}
     for r in merged.values():
+        if r["company"].lower() in EXCLUDED_COMPANIES:
+            continue
         jid = _extract_job_id(r["title"], r["url"])
         tk = (r["company"].lower(), f"id:{jid}") if jid else (r["company"].lower(), _norm_title_for_dedup(r["title"]))
         prev = deduped_by_title.get(tk)
@@ -292,10 +330,10 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
 
     fill_a = PatternFill("solid", fgColor="FFFFFF")
     fill_b = PatternFill("solid", fgColor="F8FAFC")
-    COMPANY_PALETTE = ["EEF2FF", "ECFDF5", "FFFBEB", "FDF2F8", "F0F9FF", "F5F3FF"]
+    COMPANY_PALETTE = ["DBEAFE", "D1FAE5", "FEF3C7", "FCE7F3", "E0E7FF", "EDE9FE"]
     link_font = Font(name="Calibri", size=10, color="2563EB", underline="single")
     body_font = Font(name="Calibri", size=10, color="111827")
-    company_font = Font(name="Calibri", size=12, bold=True, color="111827")
+    company_font = Font(name="Calibri", size=10, bold=False, color="111827")
     thin_side = Side(style="thin", color="E5E7EB")
     block_top_side = Side(style="thin", color="CBD5E1")
 
@@ -465,8 +503,8 @@ def sync_to_gsheet(ordered: List[Dict[str, str]], sheet_id: str = GSHEET_ID) -> 
                         "index": 0,
                     }
                 })
-            # Merge and color-code Company blocks in Column A (bold 12pt)
-            gs_palette = ["EEF2FF", "ECFDF5", "FFFBEB", "FDF2F8", "F0F9FF", "F5F3FF"]
+            # Merge and color-code Company blocks in Column A
+            gs_palette = ["DBEAFE", "D1FAE5", "FEF3C7", "FCE7F3", "E0E7FF", "EDE9FE"]
             g_blocks = []
             prev_c = None
             for idx_o, it_o in enumerate(ordered, start=1):
@@ -491,7 +529,7 @@ def sync_to_gsheet(ordered: List[Dict[str, str]], sheet_id: str = GSHEET_ID) -> 
                             "userEnteredFormat": {
                                 "backgroundColor": _hex_to_rgb(bg_hx),
                                 "verticalAlignment": "MIDDLE",
-                                "textFormat": {"bold": True, "fontSize": 12},
+                                "textFormat": {"bold": False, "fontSize": 10},
                             }
                         },
                         "fields": "userEnteredFormat(backgroundColor,verticalAlignment,textFormat)",
