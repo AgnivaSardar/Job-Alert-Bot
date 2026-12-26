@@ -3,6 +3,9 @@ name: Job Watcher (Every 1 Hour)
 on:
   schedule:
     - cron: "0 * * * *"
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:

@@ -16,7 +16,43 @@ from openpyxl.worksheet.datavalidation import DataValidation
 LEADS_XLSX_FILE = Path("job_leads.xlsx")
 TAB_NAME = "Job Leads"
 HEADERS = ["Company", "CTC / Stipend", "Title", "Location", "Source", "URL", "Date Added", "Status"]
-STATUS_OPTIONS = ["Lead", "Applied", "Shortlisted", "Interviewing", "Offer", "Rejected", "Closed", "Excluded"]
+STATUS_OPTIONS = [
+    "Lead", "Applied", "Under Review", "Shortlisted",
+    "OA / Assessment", "Interviewing", "Offer",
+    "Rejected", "Ghosted", "Closed", "Excluded",
+]
+STATUS_COLORS = {
+    "Lead":            ("DBEAFE", "1E40AF"),  # soft blue
+    "Applied":         ("E0E7FF", "3730A3"),  # indigo
+    "Under Review":    ("FEF3C7", "92400E"),  # amber
+    "Shortlisted":     ("D1FAE5", "065F46"),  # mint green
+    "OA / Assessment": ("FCE7F3", "9D174D"),  # pink
+    "Interviewing":    ("FDE68A", "78350F"),  # gold
+    "Offer":           ("86EFAC", "14532D"),  # bright green
+    "Rejected":        ("FEE2E2", "991B1B"),  # soft red
+    "Ghosted":         ("F3F4F6", "4B5563"),  # gray
+    "Closed":          ("E5E7EB", "374151"),  # dark gray
+    "Excluded":        ("F3E8FF", "6B21A8"),  # purple
+}
+
+
+def _normalize_status(val: str) -> str:
+    s = (val or "").strip()
+    low = s.lower()
+    mapping = {
+        "": "Lead", "new": "Lead", "lead": "Lead",
+        "applied": "Applied",
+        "under review": "Under Review", "under_review": "Under Review",
+        "shortlisted": "Shortlisted",
+        "oa": "OA / Assessment", "assessment": "OA / Assessment", "oa / assessment": "OA / Assessment",
+        "interview": "Interviewing", "interviewing": "Interviewing",
+        "offer": "Offer",
+        "rejected": "Rejected",
+        "ghosted": "Ghosted",
+        "closed": "Closed",
+        "excluded": "Excluded",
+    }
+    return mapping.get(low, s if s in STATUS_OPTIONS else "Lead")
 
 
 def _canon_key(title: str, url: str) -> str:
@@ -43,9 +79,7 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
             if not any(row):
                 continue
             url_val = str(row[col_idx["URL"]] or "").strip() if "URL" in col_idx else ""
-            st_val = str(row[col_idx["Status"]] or "Lead").strip() if "Status" in col_idx else "Lead"
-            if st_val == "New":
-                st_val = "Lead"
+            st_val = _normalize_status(str(row[col_idx["Status"]] or "Lead")) if "Status" in col_idx else "Lead"
             dt_val = str(row[col_idx["Date Added"]] or today_str).strip() if "Date Added" in col_idx else today_str
             comp_val = str(row[col_idx["Company"]] or "").strip() if "Company" in col_idx else ""
             title_val = str(row[col_idx["Title"]] or "").strip() if "Title" in col_idx else ""
@@ -136,6 +170,11 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
             elif c_idx == 6 and item["url"].startswith("http"):
                 cell.hyperlink = item["url"]
                 cell.font = link_font
+            elif c_idx == 8:
+                bg, fg = STATUS_COLORS.get(item["status"], ("F3F4F6", "111827"))
+                cell.fill = PatternFill("solid", fgColor=bg)
+                cell.font = Font(name="Calibri", size=10, bold=True, color=fg)
+                cell.alignment = Alignment(horizontal="center", vertical="center")
             else:
                 cell.font = body_font
         ws.row_dimensions[r_idx].height = 20
@@ -192,9 +231,7 @@ def sync_to_gsheet(ordered: List[Dict[str, str]], sheet_id: str = GSHEET_ID) -> 
                 for r in existing_rows[1:]:
                     t_v = r[ci["Title"]] if "Title" in ci and ci["Title"] < len(r) else ""
                     u_v = r[ci["URL"]] if ci["URL"] < len(r) else ""
-                    s_v = r[ci["Status"]] if ci["Status"] < len(r) else "Lead"
-                    if s_v == "New":
-                        s_v = "Lead"
+                    s_v = _normalize_status(r[ci["Status"]] if ci["Status"] < len(r) else "Lead")
                     d_v = r[ci["Date Added"]] if "Date Added" in ci and ci["Date Added"] < len(r) else today_str
                     if u_v:
                         ck = _canon_key(t_v, u_v)
@@ -209,18 +246,36 @@ def sync_to_gsheet(ordered: List[Dict[str, str]], sheet_id: str = GSHEET_ID) -> 
         ws.clear()
         ws.update(range_name="A1", values=values)
         if ordered:
-            sh.batch_update({
-                "requests": [{
-                    "setDataValidation": {
-                        "range": {"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": len(ordered) + 1, "startColumnIndex": 7, "endColumnIndex": 8},
+            def _hex_to_rgb(hx: str):
+                return {"red": int(hx[0:2], 16) / 255.0, "green": int(hx[2:4], 16) / 255.0, "blue": int(hx[4:6], 16) / 255.0}
+
+            reqs = [{
+                "setDataValidation": {
+                    "range": {"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": len(ordered) + 1, "startColumnIndex": 7, "endColumnIndex": 8},
+                    "rule": {
+                        "condition": {"type": "ONE_OF_LIST", "values": [{"userEnteredValue": s} for s in STATUS_OPTIONS]},
+                        "showCustomUi": True,
+                        "strict": True,
+                    },
+                }
+            }]
+            for st_name, (bg_hex, fg_hex) in STATUS_COLORS.items():
+                reqs.append({
+                    "addConditionalFormatRule": {
                         "rule": {
-                            "condition": {"type": "ONE_OF_LIST", "values": [{"userEnteredValue": s} for s in STATUS_OPTIONS]},
-                            "showCustomUi": True,
-                            "strict": True,
+                            "ranges": [{"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": 2000, "startColumnIndex": 7, "endColumnIndex": 8}],
+                            "booleanRule": {
+                                "condition": {"type": "TEXT_EQ", "values": [{"userEnteredValue": st_name}]},
+                                "format": {
+                                    "backgroundColor": _hex_to_rgb(bg_hex),
+                                    "textFormat": {"foregroundColor": _hex_to_rgb(fg_hex), "bold": True},
+                                },
+                            },
                         },
+                        "index": 0,
                     }
-                }]
-            })
+                })
+            sh.batch_update({"requests": reqs})
         print(f"[INFO] Synced {len(ordered)} leads to Google Sheet ({sheet_id}).")
     except Exception as exc:
         print(f"[WARN] Google Sheet sync failed: {type(exc).__name__}: {exc!r}")
