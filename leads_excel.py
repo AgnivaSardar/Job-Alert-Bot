@@ -20,7 +20,7 @@ MIN_CTC_LPA = 9.0
 STATUS_OPTIONS = [
     "Lead", "Applied", "Under Review", "Shortlisted",
     "OA / Assessment", "Interviewing", "Offer",
-    "Rejected", "Ghosted", "Closed", "Excluded",
+    "On Hold", "Rejected", "Ghosted", "Closed", "Excluded", "Scam",
 ]
 STATUS_COLORS = {
     "Lead":            ("DBEAFE", "1E40AF"),  # soft blue
@@ -30,10 +30,12 @@ STATUS_COLORS = {
     "OA / Assessment": ("FCE7F3", "9D174D"),  # pink
     "Interviewing":    ("FDE68A", "78350F"),  # gold
     "Offer":           ("86EFAC", "14532D"),  # bright green
+    "On Hold":         ("FFEDD5", "9A3412"),  # orange
     "Rejected":        ("FEE2E2", "991B1B"),  # soft red
     "Ghosted":         ("F3F4F6", "4B5563"),  # gray
     "Closed":          ("E5E7EB", "374151"),  # dark gray
     "Excluded":        ("F3E8FF", "6B21A8"),  # purple
+    "Scam":            ("FECACA", "7F1D1D"),  # dark red
 }
 
 
@@ -48,10 +50,12 @@ def _normalize_status(val: str) -> str:
         "oa": "OA / Assessment", "assessment": "OA / Assessment", "oa / assessment": "OA / Assessment",
         "interview": "Interviewing", "interviewing": "Interviewing",
         "offer": "Offer",
+        "on hold": "On Hold", "on_hold": "On Hold", "hold": "On Hold",
         "rejected": "Rejected",
         "ghosted": "Ghosted",
         "closed": "Closed",
         "excluded": "Excluded",
+        "scam": "Scam",
     }
     return mapping.get(low, s if s in STATUS_OPTIONS else "Lead")
 
