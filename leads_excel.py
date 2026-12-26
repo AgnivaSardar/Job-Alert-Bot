@@ -180,11 +180,14 @@ def _clean_url_for_dedup(url: str) -> str:
 def _norm_title_for_dedup(title: str) -> str:
     import re
     t = (title or "").strip().lower()
-    # Strip anything after ';' (long descriptions in pasted sheet)
-    t = t.split(";")[0].strip()
-    # Strip any parenthetical containing req/job/lever/greenhouse/workday/keka/linkedin or >20 chars
-    t = re.sub(r"\s*\([^)]{20,}\)", "", t)
+    # Strip leading bracket tags like [Backend, Onsite]
+    t = re.sub(r"^\s*\[[^\]]+\]\s*", "", t)
+    # Strip parentheticals >= 18 chars or containing req/job/lever/greenhouse/workday/keka/linkedin BEFORE splitting on ';'
+    t = re.sub(r"\s*\([^)]{18,}\)", "", t)
     t = re.sub(r"\s*\((?:\d+|r\d+|jr\d+|wd\d+|req\s*\w+|job\s+\w+|linkedin\s+\w+|greenhouse\s*\w*|workday\s*\w*|lever\s*\w*|keka\s+\w+|2 positions|3 positions|sey\w+|cmv\w+)[^)]*\)", "", t, flags=re.I)
+    t = t.split(";")[0].strip()
+    t = re.sub(r"\s*\([^)]*$", "", t)  # strip any unclosed '(' left after ';' split
+    t = re.sub(r"\.?\s*\b(?:applied|rejected|closed|withdrawn|excluded|ghosted|note|shortlisted)\b.*$", "", t, flags=re.I)
     t = re.sub(r"\b(?:req|r\d{5,}|jr\d{5,}|wd\d{5,})\b", "", t, flags=re.I)
     t = re.sub(r"[^a-z0-9]+", " ", t).strip()
     return t
@@ -293,24 +296,52 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
             "high_ctc": _to_int_ctc(high_v),
         }
 
-    # Deduplicate same company + job_id (if present) or normalized title across different URLs
-    deduped_by_title: Dict[tuple, Dict[str, str]] = {}
+    # Deduplicate same company + normalized title, keeping distinct job IDs separate
+    # while merging rows where one lacks a job ID (e.g. 'Open' vs real URL)
+    by_co_title: Dict[tuple, List[Dict[str, str]]] = {}
     for r in merged.values():
         if r["company"].lower() in EXCLUDED_COMPANIES:
             continue
-        jid = _extract_job_id(r["title"], r["url"])
-        tk = (r["company"].lower(), f"id:{jid}") if jid else (r["company"].lower(), _norm_title_for_dedup(r["title"]))
-        prev = deduped_by_title.get(tk)
-        if prev is None:
-            deduped_by_title[tk] = r
+        tk = (r["company"].lower(), _norm_title_for_dedup(r["title"]))
+        by_co_title.setdefault(tk, []).append(r)
+
+    deduped_list: List[Dict[str, str]] = []
+    for tk, grp in by_co_title.items():
+        by_jid: Dict[str, Dict[str, str]] = {}
+        no_jid: List[Dict[str, str]] = []
+        for r in grp:
+            jid = _extract_job_id(r["title"], r["url"])
+            if jid:
+                prev = by_jid.get(jid)
+                if prev is None:
+                    by_jid[jid] = r
+                else:
+                    p_sc = (prev["status"] != "Lead", prev["url"].startswith("http"), bool(prev["date_added"]), len(prev["title"]))
+                    c_sc = (r["status"] != "Lead", r["url"].startswith("http"), bool(r["date_added"]), len(r["title"]))
+                    if c_sc > p_sc:
+                        if prev["status"] != "Lead" and r["status"] == "Lead":
+                            r["status"] = prev["status"]
+                        by_jid[jid] = r
+            else:
+                no_jid.append(r)
+        if by_jid:
+            # Merge no_jid rows into the best matching by_jid row (carrying over non-Lead status)
+            best_jid_key = max(by_jid.keys(), key=lambda k: (by_jid[k]["status"] != "Lead", by_jid[k]["url"].startswith("http"), len(by_jid[k]["title"])))
+            target = by_jid[best_jid_key]
+            for nr in no_jid:
+                if target["status"] == "Lead" and nr["status"] != "Lead":
+                    target["status"] = nr["status"]
+                if not target["date_added"] and nr["date_added"]:
+                    target["date_added"] = nr["date_added"]
+                if not target["url"].startswith("http") and nr["url"].startswith("http"):
+                    target["url"] = nr["url"]
+            deduped_list.extend(by_jid.values())
         else:
-            prev_score = (prev["status"] != "Lead", bool(prev["date_added"]), len(prev["title"]))
-            curr_score = (r["status"] != "Lead", bool(r["date_added"]), len(r["title"]))
-            if curr_score > prev_score:
-                deduped_by_title[tk] = r
+            best = max(no_jid, key=lambda r: (r["status"] != "Lead", r["url"].startswith("http"), bool(r["date_added"]), len(r["title"])))
+            deduped_list.append(best)
 
     # Sort lexicographically by company (case-insensitive), then title
-    ordered = sorted(deduped_by_title.values(), key=lambda r: (r["company"].lower(), r["title"].lower(), r["url"].lower()))
+    ordered = sorted(deduped_list, key=lambda r: (r["company"].lower(), r["title"].lower(), r["url"].lower()))
 
     wb = openpyxl.Workbook()
     ws = wb.active
@@ -468,7 +499,7 @@ def sync_to_gsheet(ordered: List[Dict[str, str]], sheet_id: str = GSHEET_ID) -> 
             reqs = [
                 {
                     "unmergeCells": {
-                        "range": {"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": 2000, "startColumnIndex": 0, "endColumnIndex": 1}
+                        "range": {"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": len(ordered) + 1, "startColumnIndex": 0, "endColumnIndex": 1}
                     }
                 },
                 {
@@ -491,7 +522,7 @@ def sync_to_gsheet(ordered: List[Dict[str, str]], sheet_id: str = GSHEET_ID) -> 
                 reqs.append({
                     "addConditionalFormatRule": {
                         "rule": {
-                            "ranges": [{"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": 2000, "startColumnIndex": 6, "endColumnIndex": 7}],
+                            "ranges": [{"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": len(ordered) + 1, "startColumnIndex": 6, "endColumnIndex": 7}],
                             "booleanRule": {
                                 "condition": {"type": "TEXT_EQ", "values": [{"userEnteredValue": st_name}]},
                                 "format": {
