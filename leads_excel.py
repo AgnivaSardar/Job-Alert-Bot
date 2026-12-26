@@ -192,7 +192,7 @@ def sync_to_gsheet(ordered: List[Dict[str, str]], sheet_id: str = GSHEET_ID) -> 
         ws.update(range_name="A1", values=values)
         print(f"[INFO] Synced {len(ordered)} leads to Google Sheet ({sheet_id}).")
     except Exception as exc:
-        print(f"[WARN] Google Sheet sync failed: {exc}")
+        print(f"[WARN] Google Sheet sync failed: {type(exc).__name__}: {exc!r}")
 
 
 if __name__ == "__main__":
