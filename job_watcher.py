@@ -2657,6 +2657,20 @@ async def check_company(
     )
 
 
+async def send_telegram_text(session: aiohttp.ClientSession, bot_token: str, chat_id: str, text: str) -> None:
+    """Send a single HTML-formatted Telegram message."""
+    api_url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+    payload = {
+        "chat_id": chat_id,
+        "text": text[:4096],
+        "parse_mode": "HTML",
+        "disable_web_page_preview": True,
+    }
+    async with session.post(api_url, json=payload) as resp:
+        if resp.status != 200:
+            print(f"[WARN] Telegram API returned {resp.status}: {await resp.text()}")
+
+
 async def send_telegram_alert(
     session: aiohttp.ClientSession, bot_token: str, chat_id: str, jobs: List[Dict[str, str]]
 ) -> None:
@@ -2978,16 +2992,38 @@ async def main() -> None:
             total_excel = update_leads_excel(all_matches)
             print(f"[INFO] Updated job_leads.xlsx ({total_excel} total rows)")
 
-            if new_jobs and not args.seed:
+            if not args.seed:
                 bot_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
                 chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
                 if bot_token and chat_id:
-                    await send_telegram_alert(session, bot_token, chat_id, new_jobs)
-                else:
+                    if new_jobs:
+                        await send_telegram_alert(session, bot_token, chat_id, new_jobs)
+                    warn_lines = []
+                    if WORKDAY_BREAKER_TRIPPED:
+                        warn_lines.append("• Workday circuit breaker tripped (Cloudflare/429)")
+                    wd_429s = [r.get("company") for r in logger.all_records if r.get("effective_http_status") == 429 and r.get("winning_layer") == "workday"]
+                    if wd_429s:
+                        warn_lines.append(f"• Workday HTTP 429 on {len(wd_429s)} board(s): {html.escape(', '.join(wd_429s[:5]))}")
+                    agg_rl = [t.get("source") for t in agg_traces if t.get("status") == "rate_limited"]
+                    if agg_rl:
+                        warn_lines.append(f"• Aggregator rate-limited: {html.escape(', '.join(agg_rl))}")
+                    if warn_lines:
+                        await send_telegram_text(session, bot_token, chat_id, "⚠️ <b>Job Watcher Warning</b>\n" + "\n".join(warn_lines))
+                elif new_jobs:
                     print("[WARN] TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID not set.")
 
             SEEN_JOBS_FILE.write_text(json.dumps(sorted(seen_run), indent=2), encoding="utf-8")
         await asyncio.sleep(0.25)
+    except Exception as exc:
+        bot_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+        chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+        if bot_token and chat_id and not args.dry_run:
+            try:
+                async with aiohttp.ClientSession() as err_sess:
+                    await send_telegram_text(err_sess, bot_token, chat_id, f"❌ <b>Job Watcher Crashed</b>\n<code>{html.escape(f'{type(exc).__name__}: {exc}'[:500])}</code>")
+            except Exception:
+                pass
+        raise
     finally:
         logger.close()
 
