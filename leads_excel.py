@@ -102,6 +102,17 @@ def _parse_lpa_range(ctc_str: str):
     return "", ""
 
 
+def _to_int_ctc(val: str) -> str:
+    """Convert numeric CTC string to a strict integer string (e.g. '9.5' -> '10', '9.16' -> '9')."""
+    s = (val or "").strip().rstrip(".")
+    if not s:
+        return ""
+    try:
+        return str(int(round(float(s))))
+    except ValueError:
+        return ""
+
+
 def _passes_min_ctc(low_s: str, high_s: str) -> bool:
     """Drop roles whose known/estimated High CTC is < 9 LPA."""
     try:
@@ -226,8 +237,8 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
             "pay": ctc_raw or "Not specified",
             "date_added": existing_dates.get(ck, today_str),
             "status": existing_status.get(ck, "Lead"),
-            "low_ctc": low_v,
-            "high_ctc": high_v,
+            "low_ctc": _to_int_ctc(low_v),
+            "high_ctc": _to_int_ctc(high_v),
         }
 
     # Deduplicate same company + normalized title across different URLs (prefer non-Lead status)
