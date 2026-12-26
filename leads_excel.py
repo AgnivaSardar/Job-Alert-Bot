@@ -3,6 +3,7 @@ Minimalistic Excel tracker (job_leads.xlsx) with lexicographical company blocks.
 Preserves user-edited Status values across updates and inserts new leads into their company block.
 """
 
+import datetime
 import json
 from pathlib import Path
 from typing import Dict, List
@@ -14,7 +15,8 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 LEADS_XLSX_FILE = Path("job_leads.xlsx")
 TAB_NAME = "Job Leads"
-HEADERS = ["Company", "CTC / Stipend", "Title", "Location", "Source", "URL", "Status"]
+HEADERS = ["Company", "CTC / Stipend", "Title", "Location", "Source", "URL", "Date Added", "Status"]
+STATUS_OPTIONS = ["Lead", "Applied", "Shortlisted", "Interviewing", "Offer", "Rejected", "Closed", "Excluded"]
 
 
 def _canon_key(title: str, url: str) -> str:
@@ -28,7 +30,9 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
     Returns total rows written.
     """
     existing_status: Dict[str, str] = {}
+    existing_dates: Dict[str, str] = {}
     existing_rows: List[Dict[str, str]] = []
+    today_str = datetime.date.today().isoformat()
 
     if xlsx_path.exists():
         wb_old = openpyxl.load_workbook(xlsx_path, data_only=True)
@@ -39,12 +43,16 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
             if not any(row):
                 continue
             url_val = str(row[col_idx["URL"]] or "").strip() if "URL" in col_idx else ""
-            st_val = str(row[col_idx["Status"]] or "New").strip() if "Status" in col_idx else "New"
+            st_val = str(row[col_idx["Status"]] or "Lead").strip() if "Status" in col_idx else "Lead"
+            if st_val == "New":
+                st_val = "Lead"
+            dt_val = str(row[col_idx["Date Added"]] or today_str).strip() if "Date Added" in col_idx else today_str
             comp_val = str(row[col_idx["Company"]] or "").strip() if "Company" in col_idx else ""
             title_val = str(row[col_idx["Title"]] or "").strip() if "Title" in col_idx else ""
             if url_val:
                 ck = _canon_key(title_val, url_val)
-                existing_status[ck] = st_val or "New"
+                existing_status[ck] = st_val or "Lead"
+                existing_dates[ck] = dt_val or today_str
                 existing_rows.append({
                     "company": comp_val,
                     "ctc": str(row[col_idx.get("CTC / Stipend", 1)] or "").strip(),
@@ -52,7 +60,8 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
                     "location": str(row[col_idx.get("Location", 3)] or "").strip(),
                     "source": str(row[col_idx.get("Source", 4)] or "").strip(),
                     "url": url_val,
-                    "status": st_val or "New",
+                    "date_added": dt_val or today_str,
+                    "status": st_val or "Lead",
                 })
         wb_old.close()
 
@@ -72,7 +81,8 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
             "location": str(m.get("location") or "").strip(),
             "source": src,
             "url": u,
-            "status": existing_status.get(ck, "New"),
+            "date_added": existing_dates.get(ck, today_str),
+            "status": existing_status.get(ck, "Lead"),
         }
 
     # Sort lexicographically by company (case-insensitive), then title
@@ -114,7 +124,7 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
         top_side = block_top_side if is_new_block else thin_side
         row_border = Border(top=top_side, bottom=thin_side, left=thin_side, right=thin_side)
 
-        vals = [item["company"], item["ctc"], item["title"], item["location"], item["source"], item["url"], item["status"]]
+        vals = [item["company"], item["ctc"], item["title"], item["location"], item["source"], item["url"], item.get("date_added", today_str), item["status"]]
         ws.append(vals)
         for c_idx in range(1, len(HEADERS) + 1):
             cell = ws.cell(row=r_idx, column=c_idx)
@@ -131,12 +141,12 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
         ws.row_dimensions[r_idx].height = 20
 
     # Minimalistic Status dropdown
-    dv = DataValidation(type="list", formula1='"New,Applied,Interviewing,Rejected,Closed"', allow_blank=False)
+    dv = DataValidation(type="list", formula1='"' + ",".join(STATUS_OPTIONS) + '"', allow_blank=False)
     ws.add_data_validation(dv)
     if ordered:
-        dv.add(f"G2:G{len(ordered) + 1}")
+        dv.add(f"H2:H{len(ordered) + 1}")
 
-    widths = [26, 18, 46, 28, 13, 44, 14]
+    widths = [26, 18, 46, 28, 13, 44, 13, 14]
     for i, w in enumerate(widths, start=1):
         ws.column_dimensions[get_column_letter(i)].width = w
 
@@ -173,6 +183,8 @@ def sync_to_gsheet(ordered: List[Dict[str, str]], sheet_id: str = GSHEET_ID) -> 
             ws = sh.add_worksheet(title=TAB_NAME, rows=max(200, len(ordered) + 20), cols=len(HEADERS))
         existing_rows = ws.get_all_values()
         gs_status: Dict[str, str] = {}
+        gs_dates: Dict[str, str] = {}
+        today_str = datetime.date.today().isoformat()
         if len(existing_rows) > 1:
             hdrs = existing_rows[0]
             ci = {h: i for i, h in enumerate(hdrs)}
@@ -180,16 +192,35 @@ def sync_to_gsheet(ordered: List[Dict[str, str]], sheet_id: str = GSHEET_ID) -> 
                 for r in existing_rows[1:]:
                     t_v = r[ci["Title"]] if "Title" in ci and ci["Title"] < len(r) else ""
                     u_v = r[ci["URL"]] if ci["URL"] < len(r) else ""
-                    s_v = r[ci["Status"]] if ci["Status"] < len(r) else "New"
+                    s_v = r[ci["Status"]] if ci["Status"] < len(r) else "Lead"
+                    if s_v == "New":
+                        s_v = "Lead"
+                    d_v = r[ci["Date Added"]] if "Date Added" in ci and ci["Date Added"] < len(r) else today_str
                     if u_v:
-                        gs_status[_canon_key(t_v, u_v)] = s_v or "New"
+                        ck = _canon_key(t_v, u_v)
+                        gs_status[ck] = s_v or "Lead"
+                        gs_dates[ck] = d_v or today_str
         values = [HEADERS]
         for item in ordered:
             ck = _canon_key(item["title"], item["url"])
             st = gs_status.get(ck, item["status"])
-            values.append([item["company"], item["ctc"], item["title"], item["location"], item["source"], item["url"], st])
+            dt = gs_dates.get(ck, item.get("date_added", today_str))
+            values.append([item["company"], item["ctc"], item["title"], item["location"], item["source"], item["url"], dt, st])
         ws.clear()
         ws.update(range_name="A1", values=values)
+        if ordered:
+            sh.batch_update({
+                "requests": [{
+                    "setDataValidation": {
+                        "range": {"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": len(ordered) + 1, "startColumnIndex": 7, "endColumnIndex": 8},
+                        "rule": {
+                            "condition": {"type": "ONE_OF_LIST", "values": [{"userEnteredValue": s} for s in STATUS_OPTIONS]},
+                            "showCustomUi": True,
+                            "strict": True,
+                        },
+                    }
+                }]
+            })
         print(f"[INFO] Synced {len(ordered)} leads to Google Sheet ({sheet_id}).")
     except Exception as exc:
         print(f"[WARN] Google Sheet sync failed: {type(exc).__name__}: {exc!r}")
