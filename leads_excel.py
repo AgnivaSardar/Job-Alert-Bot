@@ -139,8 +139,12 @@ def _clean_url_for_dedup(url: str) -> str:
 def _norm_title_for_dedup(title: str) -> str:
     import re
     t = (title or "").strip().lower()
-    # Strip trailing req-id / metadata parentheticals like (10627794; ...), (R5061434), (2 positions)
-    t = re.sub(r"\s*\((?:\d+|r\d+|jr\d+|req\s*\d+|job\s+\d+|linkedin\s+\d+|greenhouse\s+\d+|workday\s+\w+|keka\s+\d+|2 positions|3 positions|sey\w+|cmv\w+)[^)]*\)\s*$", "", t, flags=re.I)
+    # Strip anything after ';' (long descriptions in pasted sheet)
+    t = t.split(";")[0].strip()
+    # Strip any parenthetical containing req/job/lever/greenhouse/workday/keka/linkedin or >20 chars
+    t = re.sub(r"\s*\([^)]{20,}\)", "", t)
+    t = re.sub(r"\s*\((?:\d+|r\d+|jr\d+|wd\d+|req\s*\w+|job\s+\w+|linkedin\s+\w+|greenhouse\s*\w*|workday\s*\w*|lever\s*\w*|keka\s+\w+|2 positions|3 positions|sey\w+|cmv\w+)[^)]*\)", "", t, flags=re.I)
+    t = re.sub(r"\b(?:req|r\d{5,}|jr\d{5,}|wd\d{5,})\b", "", t, flags=re.I)
     t = re.sub(r"[^a-z0-9]+", " ", t).strip()
     return t
 
