@@ -1,0 +1,712 @@
+{
+  "Infilect": {
+    "ats": "keka",
+    "target_url": "https://infilect.keka.com/careers/api/embedjobs/default/active/b8544583-ca7e-4341-a32c-814a2233a94f"
+  },
+  "Reelo": {
+    "ats": "keka",
+    "target_url": "https://reelo.keka.com/careers/api/embedjobs/default/active/04d708d5-4743-4f8a-9d40-382c098af226"
+  },
+  "Oracle": {
+    "ats": "oraclecloud",
+    "target_url": "https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/jobsearch/jobs"
+  },
+  "Oracle Health": {
+    "ats": "oraclecloud",
+    "target_url": "https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/jobsearch/jobs"
+  },
+  "Kroger": {
+    "ats": "oraclecloud",
+    "target_url": "https://eluq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/jobs"
+  },
+  "Broadcom": {
+    "ats": "workday",
+    "target_url": "https://broadcom.wd1.myworkdayjobs.com/External_Career"
+  },
+  "Elastic": {
+    "ats": "sitemap",
+    "target_url": "https://jobs.elastic.co/"
+  },
+  "UIDAI": {
+    "ats": "unknown",
+    "target_url": "https://uidai.gov.in/en/about-uidai/work-with-uidai/current-vacancies.html"
+  },
+  "Electronic Arts": {
+    "ats": "unknown",
+    "target_url": "https://ea.gr8people.com/jobs"
+  },
+  "Airbus": {
+    "ats": "workday",
+    "target_url": "https://ag.wd3.myworkdayjobs.com/Airbus"
+  },
+  "American Express": {
+    "ats": "oraclecloud",
+    "target_url": "https://egug.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs"
+  },
+  "Honeywell": {
+    "ats": "oraclecloud",
+    "target_url": "https://ibqbjb.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/Honeywell/jobs"
+  },
+  "JPMorgan Chase & Co.": {
+    "ats": "oraclecloud",
+    "target_url": "https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/jobs"
+  },
+  "Kone": {
+    "ats": "workday",
+    "target_url": "https://kone.wd3.myworkdayjobs.com/Careers"
+  },
+  "Alaan": {
+    "ats": "xhr_api",
+    "target_url": "https://api.kula.ai/v1/job-boards/job-posts?limit=100",
+    "method": "GET",
+    "headers": {
+      "accept": "application/json",
+      "authorization": "Bearer eyJraWQiOiIxIiwiYWxnIjoiRWREU0EifQ.eyJpYXQiOjE3OTMwOTgzMDEsImp0aSI6IjI0ZTJiYmZlODdjNDU3NTUxZmFiNTRjMDU2ZDA2Y2E3IiwidXNlcl9pZCI6NTI3MDYsImFjY291bnRfaWQiOjE1NzQsInNoYXJkIjoic2hhcmQxIiwic3ViIjoiZDM2NzBkNGMtNWNlNS01ZjNiLTgyZjUtNjlhZmJhZjYxNTU5Iiwic2NvcGUiOiJqb2JfYm9hcmRzIn0.2QQzaUtKXt5yK4F3dQp9KpJAqQ1mQW6KU8jUtFMs2yN7_VdNwSqm147ll04SHeznVP06PED1dFNOykyE2Lw2Ag",
+      "origin": "https://www.alaan.com",
+      "referer": "https://www.alaan.com/"
+    },
+    "post_data": null
+  },
+  "Fam (FamPay)": {
+    "ats": "lever",
+    "target_url": "https://jobs.lever.co/fampay"
+  },
+  "Mercedes-Benz R&D": {
+    "ats": "sitemap",
+    "target_url": "https://jobs.mercedes-benz.com/en-sitemap.xml"
+  },
+  "ASML": {
+    "ats": "smartrecruiters",
+    "target_url": "https://careers.smartrecruiters.com/ASML1?oga=true"
+  },
+  "Coupa Software": {
+    "ats": "unknown",
+    "target_url": "https://careers.coupa.com/en/jobs/"
+  },
+  "Agoda": {
+    "ats": "greenhouse",
+    "target_url": "https://job-boards.greenhouse.io/agoda"
+  },
+  "BlackRock": {
+    "ats": "workday",
+    "target_url": "https://blackrock.wd1.myworkdayjobs.com/BlackRock_Professional"
+  },
+  "Atlassian": {
+    "ats": "playwright_dom",
+    "target_url": "https://www.atlassian.com/company/careers/all-jobs",
+    "playwright_required": true
+  },
+  "Bentley Systems": {
+    "ats": "workday",
+    "target_url": "https://bentleysystems.wd5.myworkdayjobs.com/bentley"
+  },
+  "Tata Consultancy Services": {
+    "ats": "unknown",
+    "target_url": "https://www.tcs.com/careers"
+  },
+  "Zynga": {
+    "ats": "playwright_dom",
+    "target_url": "https://www.zynga.com/jobs/careers/",
+    "playwright_required": true
+  },
+  "Kernel Foundation": {
+    "ats": "teamtailor",
+    "target_url": "https://www.teamtailor.com/?utm_campaign=poweredby&utm_content=careers.linuxfoundation.org&utm_medium=referral&utm_source=career-site"
+  },
+  "CredHive": {
+    "ats": "keka",
+    "target_url": "https://credhive.keka.com/careers/api/embedjobs/default/active/61905055-3f17-4163-b582-02b5a43d4ba6"
+  },
+  "GoKwik": {
+    "ats": "keka",
+    "target_url": "https://gokwik.keka.com/careers/api/embedjobs/default/active/19d678f6-8b79-4532-a5f0-d57b593a822e"
+  },
+  "Pramana": {
+    "ats": "keka",
+    "target_url": "https://pramana.keka.com/careers/api/embedjobs/default/active/53c338a9-d925-4e6a-b626-b802e2b89f13"
+  },
+  "STMicroelectronics": {
+    "ats": "xhr_api",
+    "target_url": "https://stmicroelectronics.eightfold.ai/api/pcsx/search?domain=stmicroelectronics.com&query=&location=&start=0&",
+    "method": "GET",
+    "headers": {
+      "accept": "application/json, text/plain, */*",
+      "referer": "https://stmicroelectronics.eightfold.ai/careers",
+      "x-csrf-token": "Ijc4NDAwNzRlYWQ2M2ZiNTllNzc4Y2Q0Y2JmMDYyY2IwZTVhN2YzNjUi.Hg6Ldg.DyN9ELl-1rPmkeVdZF6vgRT3Uqw"
+    },
+    "post_data": null
+  },
+  "FactSet": {
+    "ats": "workday",
+    "target_url": "https://factset.wd108.myworkdayjobs.com/FactSetCareers"
+  },
+  "Fam": {
+    "ats": "lever",
+    "target_url": "https://jobs.lever.co/fampay"
+  },
+  "LG Soft India": {
+    "ats": "xhr_api",
+    "target_url": "https://globalcareers.lge.com/api/job/v1/jobs/?page=1&size=20",
+    "playwright_required": true
+  },
+  "Smaclify": {
+    "ats": "xhr_api",
+    "target_url": "https://smaclify.mynexthire.com/employer/jobboard/details_by_shortname/get/smaclify/",
+    "playwright_required": true
+  },
+  "GreedyGame": {
+    "ats": "xhr_api",
+    "target_url": "https://api.pyjamahr.com/api/career/jobs/?company_uuid=62673CED1A&page=1&is_careers_page=true",
+    "playwright_required": true
+  },
+  "Rubrik": {
+    "ats": "greenhouse",
+    "target_url": "https://job-boards.greenhouse.io/rubrik"
+  },
+  "Stripe": {
+    "ats": "greenhouse",
+    "target_url": "https://job-boards.greenhouse.io/stripe"
+  },
+  "Rippling": {
+    "ats": "rippling",
+    "target_url": "https://ats.rippling.com/rippling/jobs"
+  },
+  "WorldQuant": {
+    "ats": "greenhouse",
+    "target_url": "https://job-boards.greenhouse.io/worldquant"
+  },
+  "Bloomberg": {
+    "ats": "playwright_dom",
+    "target_url": "https://bloomberg.avature.net/careers/SearchJobs",
+    "playwright_required": true
+  },
+  "Commvault": {
+    "ats": "greenhouse",
+    "target_url": "https://job-boards.greenhouse.io/commvault"
+  },
+  "Mercari": {
+    "ats": "playwright_dom",
+    "target_url": "https://careers.mercari.com/en/jobs/",
+    "playwright_required": true
+  },
+  "Adobe": {
+    "ats": "workday",
+    "target_url": "https://adobe.wd5.myworkdayjobs.com/external_experienced"
+  },
+  "Grab": {
+    "ats": "playwright_dom",
+    "target_url": "https://www.grab.careers/en/jobs/",
+    "playwright_required": true
+  },
+  "Appian": {
+    "ats": "xhr_api",
+    "target_url": "https://careers.appian.com/api/search.handler.json?searchRequest=%7B%22searchType%22:%22elastic%22,%22indexName%22:%22/content/appian-careers/en/jobs%22,%22contentTypes%22:%5B%22careersJob%22%5D,%22filters%22:%5B%7B%22filterKey%22:%22jobs-location%22,%22filterValues%22:%5B%5D%7D,%7B%22filterKey%22:%22jobs-team%22,%22filterValues%22:%5B%5D%7D,%7B%22filterKey%22:%22jobs-experience-level%22,%22filterValues%22:%5B%5D%7D%5D,%22pageNumber%22:1,%22pageSize%22:%2212%22,%22query%22:%22%22,%22resourcePath%22:%22/content/appian-careers/en/jobs%22,%22locale%22:%22en%22,%22sortType%22:%22internalJobId%22,%22sort%22:%22desc%22,%22currentPage%22:%22/content/appian-careers/en/jobs%22,%22authorPath%22:%22%22,%22enableSemanticSearch%22:%22false%22,%22enable404Search%22:%22false%22%7D",
+    "playwright_required": true
+  },
+  "Gojek": {
+    "ats": "playwright_dom",
+    "target_url": "https://www.gojek.com/en-id//careers",
+    "playwright_required": true
+  },
+  "PhonePe": {
+    "ats": "xhr_api",
+    "target_url": "https://www.phonepe.com/apollo/job-postings/latest.json",
+    "playwright_required": true
+  },
+  "Dropbox": {
+    "ats": "greenhouse",
+    "target_url": "https://job-boards.greenhouse.io/dropbox"
+  },
+  "Games24x7": {
+    "ats": "playwright_dom",
+    "target_url": "https://nextleap.app/company/games24x7",
+    "playwright_required": true
+  },
+  "Elip": {
+    "ats": "playwright_dom",
+    "target_url": "https://www.ycombinator.com/companies/elip-ai/jobs",
+    "playwright_required": true
+  },
+  "Morgan Stanley": {
+    "ats": "eightfold",
+    "target_url": "https://morganstanley.eightfold.ai/careers"
+  },
+  "Vahan.ai": {
+    "ats": "playwright_dom",
+    "target_url": "https://www.vahan.ai/careers/#open-roles",
+    "playwright_required": true
+  },
+  "Cisco": {
+    "ats": "unknown",
+    "target_url": "https://careers.cisco.com/global/en/india/etr-jobs"
+  },
+  "Arm": {
+    "ats": "sitemap",
+    "target_url": "https://careers.arm.com/"
+  },
+  "Intuit": {
+    "ats": "playwright_dom",
+    "target_url": "https://www.intuit.com/careers/",
+    "playwright_required": true
+  },
+  "Walmart Global Tech": {
+    "ats": "xhr_api",
+    "target_url": "https://careers.walmart.com/api/graphql",
+    "playwright_required": true
+  },
+  "Teradyne": {
+    "ats": "sitemap",
+    "target_url": "https://jobs.teradyne.com/"
+  },
+  "Datadog": {
+    "ats": "greenhouse",
+    "target_url": "https://job-boards.greenhouse.io/datadog"
+  },
+  "Tesco": {
+    "ats": "playwright_dom",
+    "target_url": "https://apply.tesco-careers.com/v2/job/search",
+    "playwright_required": true
+  },
+  "BP": {
+    "ats": "workday",
+    "target_url": "https://bpinternational.wd3.myworkdayjobs.com/bpCareers"
+  },
+  "Bain & Company": {
+    "ats": "playwright_dom",
+    "target_url": "https://www.bain.com/careers/work-with-us/our-work-areas/management-consulting/",
+    "playwright_required": true
+  },
+  "Workato": {
+    "ats": "greenhouse",
+    "target_url": "https://job-boards.greenhouse.io/workato"
+  },
+  "HackerRank": {
+    "ats": "xhr_api",
+    "target_url": "https://boards-api.greenhouse.io/v1/boards/hackerrank/jobs?content=true",
+    "playwright_required": true
+  },
+  "Cirrus Logic": {
+    "ats": "playwright_dom",
+    "target_url": "https://www.cirrus.com/careers",
+    "playwright_required": true
+  },
+  "Ansys": {
+    "ats": "sitemap",
+    "target_url": "https://careers.synopsys.com/"
+  },
+  "HubSpot": {
+    "ats": "playwright_dom",
+    "target_url": "https://careers.hubspot.com/en/jobs/",
+    "playwright_required": true
+  },
+  "Qorvo": {
+    "ats": "sitemap",
+    "target_url": "https://careers.qorvo.com/search/"
+  },
+  "Moody’s": {
+    "ats": "successfactors",
+    "target_url": "https://career8.successfactors.com/career?career_company=MoodysProd&lang=en_US&company=MoodysProd&site=&login"
+  },
+  "Druva": {
+    "ats": "xhr_api",
+    "target_url": "https://boards-api.greenhouse.io/v1/boards/druva/jobs",
+    "playwright_required": true
+  },
+  "TrueFoundry": {
+    "ats": "greenhouse",
+    "target_url": "https://job-boards.greenhouse.io/truefoundry"
+  },
+  "Nike": {
+    "ats": "workday",
+    "target_url": "https://nike.wd1.myworkdayjobs.com/nke/job/Shanghai-China-Mainland/Product-Line-Manager-II--Apparel--Local-Creation-GC_R-97901"
+  },
+  "Fynd": {
+    "ats": "xhr_api",
+    "target_url": "https://careers.fynd.com/api/public/careers/gofynd/jobs",
+    "playwright_required": true
+  },
+  "Skyworks Solutions": {
+    "ats": "xml_rss",
+    "target_url": "https://careers.skyworksinc.com/sitemap.xml"
+  },
+  "Mastercard": {
+    "ats": "workday",
+    "target_url": "https://mastercard.wd1.myworkdayjobs.com/CorporateCareers"
+  },
+  "Okta": {
+    "ats": "greenhouse",
+    "target_url": "https://job-boards.greenhouse.io/okta"
+  },
+  "Teradata": {
+    "ats": "xhr_api",
+    "target_url": "https://careers.teradata.com/graphql",
+    "method": "POST",
+    "headers": {
+      "origin": "https://careers.teradata.com",
+      "referer": "https://careers.teradata.com/jobs",
+      "accept": "*/*",
+      "content-type": "application/json"
+    },
+    "post_data": "{\"operationName\":\"searchJobs\",\"variables\":{\"hasPositionTitle\":false,\"hasEmploymentType\":false,\"hasJobCategory\":false,\"hasClassificationType\":false,\"hasGradeLevel\":false,\"hasRecruiter\":false,\"hasHiringManager\":false,\"hasUserDefined1\":false,\"hasUserDefined2\":false,\"hasUserDefined3\":false,\"hasUserDefined4\":false,\"hasUserDefined5\":false,\"hasUserDefined6\":false,\"hasUserDefined7\":false,\"hasUserDefined8\":false,\"hasUserDefined9\":false,\"hasUserDefined10\":false,\"hasUserDefined11\":false,\"hasUserDefined12\":false,\"hasUserDefined13\":false,\"hasUserDefined14\":false,\"hasUserDefined15\":false,\"hasUserDefined16\":false,\"hasUserDefined17\":false,\"hasUserDefined18\":false,\"hasUserDefined19\":false,\"hasUserDefined20\":false,\"hasUserDefined21\":false,\"hasUserDefined22\":false,\"hasUserDefined23\":false,\"hasUserDefined24\":false,\"hasUserDefined25\":false,\"hasUserDefined26\":false,\"hasUserDefined27\":false,\"hasUserDefined28\":false,\"hasUserDefined29\":false,\"hasUserDefined30\":false,\"hasUserDefined31\":false,\"hasUserDefined32\":false,\"hasUserDefined33\":false,\"hasUserDefined34\":false,\"hasUserDefined35\":false,\"hasUserDefined36\":false,\"hasUserDefined37\":false,\"hasUserDefined38\":false,\"hasUserDefined39\":false,\"hasUserDefined40\":false,\"hasUserDefined41\":false,\"hasUserDefined42\":false,\"hasUserDefined43\":false,\"hasUserDefined44\":false,\"hasUserDefined45\":false,\"hasUserDefinedBit1\":false,\"hasUserDefinedDecimal1\":false,\"hasUserDefinedDecimal2\":false,\"hasUserDefinedDecimal3\":false,\"hasUserDefinedDecimal4\":false,\"hasUserDefinedDecimal5\":false,\"hasUserDefinedDecimal6\":false,\"hasUserDefinedDecimal7\":false,\"hasUserDefinedDecimal8\":false,\"hasUserDefinedDecimal9\":false,\"hasUserDefinedDecimal10\":false,\"hasUserDefinedDecimal11\":false,\"hasUserDefinedDecimal12\":false,\"hasUserDefinedDecimal13\":false,\"hasUserDefinedDecimal14\":false,\"hasUserDefinedDecimal15\":false,\"hasUserDefinedDecimal16\":false,\"hasUserDefinedDecimal17\":false,\"hasUserDefinedDecimal18\":false,\"hasUserDefinedDecimal19\":false,\"hasUserDefinedDecimal20\":false,\"hasUserDefinedDecimal21\":false,\"hasUserDefinedDecimal22\":false,\"hasUserDefinedDecimal23\":false,\"hasUserDefinedDecimal24\":false,\"hasUserDefinedDecimal25\":false,\"hasUserDefinedDecimal50\":false,\"hasUserDefinedDecimal51\":false,\"hasUserDefinedSmallText1\":false,\"hasUserDefinedSmallText2\":false,\"hasUserDefinedSmallText3\":false,\"hasUserDefinedSmallText4\":false,\"hasUserDefinedSmallText5\":false,\"hasUserDefinedMediumText1\":false,\"hasUserDefinedMediumText2\":false,\"hasUserDefinedMediumText3\":false,\"hasUserDefinedMediumText4\":false,\"hasUserDefinedMediumText5\":false,\"hasUserDefinedLargeText1\":false,\"hasUserDefinedLargeText2\":false,\"hasUserDefinedLargeText3\":false,\"hasUserDefinedLargeText4\":false,\"hasUserDefinedLargeText5\":false,\"hasCurrencyCode\":false,\"hasNumPositionsOpen\":false,\"hasSalaryRange\":false,\"hasPrimaryLocation\":false,\"query\":\"\",\"first\":10,\"start\":0,\"filters\":{\"location\":[],\"workplaceType\":[],\"jobCategory\":[],\"positionType\":[]}},\"extensions\":{\"trustedDocument\":{\"id\":\"search-jobs\"}}}"
+  },
+  "Synopsys": {
+    "ats": "sitemap",
+    "target_url": "https://careers.synopsys.com/"
+  },
+  "HSBC": {
+    "ats": "playwright_dom",
+    "target_url": "https://www.hsbc.com/careers",
+    "playwright_required": true
+  },
+  "Juniper Networks": {
+    "ats": "workday",
+    "target_url": "https://hpe.wd5.myworkdayjobs.com/Jobsathpe/job/Sunnyvale-California-United-States-of-America/Distinguished-Technologist-Mechanical-Engineer--Network-Infrastructure-_1208414"
+  },
+  "Nomura": {
+    "ats": "sitemap",
+    "target_url": "https://careers.nomura.com/Nomura/search/"
+  },
+  "UnitedHealth Group (Optum)": {
+    "ats": "playwright_dom",
+    "target_url": "https://careers.unitedhealthgroup.com/location/remote-jobs/34088/1000000000100/2/5",
+    "playwright_required": true
+  },
+  "CVS Health": {
+    "ats": "workday",
+    "target_url": "https://cvshealth.wd1.myworkdayjobs.com/en-US/CVS_Health_Careers"
+  },
+  "Rapid7": {
+    "ats": "playwright_dom",
+    "target_url": "https://careers.rapid7.com/business-support",
+    "playwright_required": true
+  },
+  "Electrolux": {
+    "ats": "workday",
+    "target_url": "https://electrolux.wd3.myworkdayjobs.com/ElectroluxCareerSite/job/Zarow/Electronic-System-Engineer--Zarow-plant-_JR79144"
+  },
+  "Siemens / Brightly": {
+    "ats": "playwright_dom",
+    "target_url": "https://jobs.siemens.com/en_US/externaljobs/SearchJobs",
+    "playwright_required": true
+  },
+  "Blue Yonder": {
+    "ats": "xhr_api",
+    "target_url": "https://careers.blueyonder.com/widgets",
+    "playwright_required": true
+  },
+  "Standard Chartered": {
+    "ats": "playwright_dom",
+    "target_url": "https://www.sc.com/en/global-careers/experienced-hire/",
+    "playwright_required": true
+  },
+  "Lowe’s": {
+    "ats": "workday",
+    "target_url": "https://lowes.wd5.myworkdayjobs.com/LWS_External_CS/job/Delran-NJ-1670/Full-Time---Sales-Associate---Tools---Day_JR-02735834"
+  },
+  "Leap": {
+    "ats": "playwright_dom",
+    "target_url": "https://jobs.leapinc.co",
+    "playwright_required": true
+  },
+  "OpenText": {
+    "ats": "xhr_api",
+    "target_url": "https://careers.opentext.com/widgets",
+    "method": "POST",
+    "headers": {
+      "accept": "application/json",
+      "content-type": "application/json",
+      "origin": "https://careers.opentext.com",
+      "referer": "https://careers.opentext.com/global/en/search-results"
+    },
+    "post_data": {
+      "lang": "en_global",
+      "deviceType": "desktop",
+      "country": "global",
+      "pageName": "search-results",
+      "ddoKey": "refineSearch",
+      "sortBy": "",
+      "subsearch": "",
+      "from": 0,
+      "jobs": true,
+      "counts": true,
+      "all_fields": [
+        "country",
+        "city",
+        "category"
+      ],
+      "size": 50,
+      "clearAll": false,
+      "jdsource": "facets",
+      "isSliderEnable": false,
+      "keywords": "",
+      "global": true,
+      "selected_fields": {
+        "country": [
+          "IND"
+        ]
+      }
+    }
+  },
+  "Halliburton": {
+    "ats": "successfactors",
+    "target_url": "https://career4.successfactors.com/career?career_company=HALprod&lang=en_US&company=HALprod&site=&loginFlowRequired=true"
+  },
+  "Sainsbury’s": {
+    "ats": "oraclecloud",
+    "target_url": "https://hdhe.fa.em3.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1?utm_medium=third+party&utm_source=SainsburysJobs"
+  },
+  "John Deere": {
+    "ats": "eightfold",
+    "target_url": "https://johndeere.eightfold.ai/careers"
+  },
+  "Marriott International": {
+    "ats": "oraclecloud",
+    "target_url": "https://ejwl.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/MI_CS_1/job/26151172/apply/email?posting_type=1"
+  },
+  "Thoughtworks": {
+    "ats": "xhr_api",
+    "target_url": "https://www.thoughtworks.com/rest/careersv2/jobs",
+    "playwright_required": true
+  },
+  "Pinterest": {
+    "ats": "greenhouse",
+    "target_url": "https://job-boards.greenhouse.io/pinterest"
+  },
+  "Park Place Technologies": {
+    "ats": "ultipro",
+    "target_url": "https://recruiting.ultipro.com/PAR1035PPTL/JobBoard/e104637a-c3c6-4682-96d2-d7cc2662dc13"
+  },
+  "Software AG": {
+    "ats": "xhr_api",
+    "target_url": "https://jobs.dayforcehcm.com/api/geo/sagann/jobposting/search",
+    "method": "POST",
+    "headers": {
+      "accept": "application/json, text/plain, */*",
+      "content-type": "application/json",
+      "origin": "https://jobs.dayforcehcm.com",
+      "referer": "https://jobs.dayforcehcm.com/en-US/sagann/sagportal",
+      "x-csrf-token": "568abea52576b5cf269dcad1cd732cbdde0fd4b81a5596b1dc11a8410ef7775a"
+    },
+    "post_data": "{\"clientNamespace\":\"sagann\",\"jobBoardCode\":\"sagportal\",\"cultureCode\":\"en-US\",\"distanceUnit\":0,\"exactLocationOnly\":false,\"paginationStart\":0}"
+  },
+  "Revvity": {
+    "ats": "playwright_dom",
+    "target_url": "https://jobs.revvity.com/search-jobs",
+    "playwright_required": true
+  },
+  "Schneider Electric": {
+    "ats": "xhr_api",
+    "target_url": "https://s01schneiderele.taleo.net/careersection/rest/jobboard/searchjobs?lang=en&portal=101430233",
+    "method": "POST",
+    "headers": {
+      "accept": "application/json, text/javascript, */*; q=0.01",
+      "content-type": "application/json",
+      "origin": "https://s01schneiderele.taleo.net",
+      "referer": "https://s01schneiderele.taleo.net/careersection/2/jobsearch.ftl"
+    },
+    "post_data": "{\"multilineEnabled\":true,\"sortingSelection\":{\"sortBySelectionParam\":\"3\",\"ascendingSortingOrder\":\"false\"},\"fieldData\":{\"fields\":{\"KEYWORD\":\"\",\"CATEGORY\":\"\",\"LOCATION\":\"\"},\"valid\":true},\"filterSelectionParam\":{\"searchFilterSelections\":[{\"id\":\"POSTING_DATE\",\"selectedValues\":[]},{\"id\":\"LOCATION\",\"selectedValues\":[]},{\"id\":\"JOB_FIELD\",\"selectedValues\":[]},{\"id\":\"JOB_TYPE\",\"selectedValues\":[]},{\"id\":\"JOB_SCHEDULE\",\"selectedValues\":[]},{\"id\":\"JOB_LEVEL\",\"selectedValues\":[]}]},\"advancedSearchFiltersSelectionParam\":{\"searchFilterSelections\":[{\"id\":\"ORGANIZATION\",\"selectedValues\":[]},{\"id\":\"LOCATION\",\"selectedValues\":[]},{\"id\":\"JOB_FIELD\",\"selectedValues\":[]},{\"id\":\"JOB_NUMBER\",\"selectedValues\":[]},{\"id\":\"URGENT_JOB\",\"selectedValues\":[]},{\"id\":\"EMPLOYEE_STATUS\",\"selectedValues\":[]},{\"id\":\"STUDY_LEVEL\",\"selectedValues\":[]},{\"id\":\"WILL_TRAVEL\",\"selectedValues\":[]},{\"id\":\"JOB_SHIFT\",\"selectedValues\":[]}]},\"pageNo\":1}"
+  },
+  "Thales": {
+    "ats": "workday",
+    "target_url": "https://thales.wd3.myworkdayjobs.com/Careers/job/Austin---Arboretum-Plaza/Site-Reliability-Engineer_R0296407"
+  },
+  "PwC": {
+    "ats": "workday",
+    "target_url": "https://pwc.wd3.myworkdayjobs.com/Global_Experienced_Careers/job/Ottawa/Technology-Strategy---Transformation-Technical-Architect--Manager_746945WD-3"
+  },
+  "Volvo Group": {
+    "ats": "sitemap",
+    "target_url": "https://www.volvogroup.com/en/careers/explore-job-opportunities.html"
+  },
+  "FinacPlus": {
+    "ats": "keka",
+    "target_url": "https://finacplus.keka.com/careers/api/embedjobs/js/969a6395-b991-450f-a05c-0208340b58a8"
+  },
+  "Trimble": {
+    "ats": "workday",
+    "target_url": "https://trimble.wd1.myworkdayjobs.com/TrimbleCareers/job/Ukraine---Remote/Junior-Invoice-Auditor-Freight-Audit_R59015"
+  },
+  "Continental": {
+    "ats": "playwright_dom",
+    "target_url": "https://www.continental.com/en/career/",
+    "playwright_required": true
+  },
+  "Rakuten": {
+    "ats": "playwright_dom",
+    "target_url": "https://global.rakuten.com/corp/careers/engineer/",
+    "playwright_required": true
+  },
+  "IsoCode Labs": {
+    "ats": "playwright_dom",
+    "target_url": "https://careers.isocodelabs.com/#roles",
+    "playwright_required": true
+  },
+  "Infosys Finacle": {
+    "ats": "playwright_dom",
+    "target_url": "https://digitalcareers.infosys.com/infosys/global-careers",
+    "playwright_required": true
+  },
+  "ESRI": {
+    "ats": "greenhouse",
+    "target_url": "https://job-boards.greenhouse.io/esri"
+  },
+  "ZF Group": {
+    "ats": "sitemap",
+    "target_url": "https://jobs.zf.com/"
+  },
+  "NEC": {
+    "ats": "sitemap",
+    "target_url": "https://careers.nec.com/search/"
+  },
+  "Nexvia Technologies": {
+    "ats": "playwright_dom",
+    "target_url": "https://www.nexviatechnologies.in/careers#openings",
+    "playwright_required": true
+  },
+  "Schindler": {
+    "ats": "sitemap",
+    "target_url": "https://group.schindler.com/en/careers/who-we-look-for/experienced-professionals.html"
+  },
+  "HCLTech": {
+    "ats": "sitemap",
+    "target_url": "https://careers.hcltech.com/jobs/"
+  },
+  "Bariflo Cybernetics": {
+    "ats": "playwright_dom",
+    "target_url": "https://www.qarera.com/companies/bariflo-cybernetics-private-limited",
+    "playwright_required": true
+  },
+  "Siemens": {
+    "ats": "playwright_dom",
+    "target_url": "https://jobs.siemens.com/en_US/externaljobs/SearchJobs",
+    "playwright_required": true
+  },
+  "Bluebex": {
+    "ats": "playwright_dom",
+    "target_url": "https://careers.bluebex.com/",
+    "playwright_required": true
+  },
+  "DigitalPopeye": {
+    "ats": "playwright_dom",
+    "target_url": "https://www.digitalpopeye.com/careers/",
+    "playwright_required": true
+  },
+  "LamaxAI Technologies": {
+    "ats": "playwright_dom",
+    "target_url": "https://lamaxai.com/careers/",
+    "playwright_required": true
+  },
+  "Wipro": {
+    "ats": "sitemap",
+    "target_url": "https://careers.wipro.com/"
+  },
+  "Tammina Infotech": {
+    "ats": "playwright_dom",
+    "target_url": "https://tamminainfotech.com/jobs/",
+    "playwright_required": true
+  },
+  "Magna": {
+    "ats": "workday",
+    "target_url": "https://magna.wd3.myworkdayjobs.com/Magna"
+  },
+  "Salesforce": {
+    "ats": "workday",
+    "target_url": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site"
+  },
+  "ServiceNow": {
+    "ats": "xml_rss",
+    "target_url": "https://careers.servicenow.com/jobs/xml/?rss=true"
+  },
+  "Wells Fargo": {
+    "ats": "workday",
+    "target_url": "https://wf.wd1.myworkdayjobs.com/wellsfargojobs"
+  },
+  "Deutsche Bank": {
+    "ats": "workday",
+    "target_url": "https://db.wd3.myworkdayjobs.com/DBWebsite"
+  },
+  "Bosch": {
+    "ats": "smartrecruiters",
+    "target_url": "https://careers.smartrecruiters.com/BoschGroup"
+  },
+  "Gartner": {
+    "ats": "workday",
+    "target_url": "https://gartner.wd5.myworkdayjobs.com/en-US/EXT"
+  },
+  "Booking Holdings": {
+    "ats": "workday",
+    "target_url": "https://priceline.wd1.myworkdayjobs.com/BookingHoldings"
+  },
+  "Arista Networks": {
+    "ats": "smartrecruiters",
+    "target_url": "https://careers.smartrecruiters.com/AristaNetworks"
+  },
+  "Seekho": {
+    "ats": "workable_v3",
+    "target_url": "https://apply.workable.com/api/v3/accounts/seekho/jobs"
+  },
+  "Vidyalai": {
+    "ats": "frappe_jobs",
+    "target_url": "https://erp.vidyalai.com/jobs"
+  },
+  "Dassault Systèmes": {
+    "ats": "taleo_html",
+    "target_url": "https://s01dassault.taleo.net/careersection/ex/joblist.ftl"
+  },
+  "Quadeye": {
+    "ats": "sitemap",
+    "target_url": "https://www.quadeye.com/jobs"
+  },
+  "HashiCorp": {
+    "ats": "unknown",
+    "target_url": "https://www.ibm.com/careers/search"
+  },
+  "Nutanix": {
+    "ats": "unknown",
+    "target_url": "https://careers.nutanix.com/en/"
+  },
+  "SAP Labs": {
+    "ats": "unknown",
+    "target_url": "https://jobs.sap.com/en/"
+  },
+  "SonicAI": {
+    "ats": "unknown",
+    "target_url": "https://www.withsonic.ai/"
+  },
+  "Spotify": {
+    "ats": "unknown",
+    "target_url": "https://www.lifeatspotify.com/jobs"
+  },
+  "Shure": {
+    "ats": "unknown",
+    "target_url": "https://www.shure.com/en-US/about-us/careers"
+  },
+  "Ovelo Solutions": {
+    "ats": "unknown",
+    "target_url": "https://www.ovelosolutions.com/"
+  },
+  "Revolut": {
+    "ats": "unknown",
+    "target_url": "https://www.revolut.com/en-IN/careers"
+  },
+  "Autodesk": {
+    "ats": "workday",
+    "target_url": "https://autodesk.wd1.myworkdayjobs.com/Ext"
+  },
+  "Apple": {
+    "ats": "apple_jobs",
+    "target_url": "https://jobs.apple.com/api/v1/search"
+  },
+  "NCR Voyix": {
+    "ats": "workday",
+    "target_url": "https://ncr.wd1.myworkdayjobs.com/ext_apac"
+  },
+  "Sony": {
+    "ats": "workday",
+    "target_url": "https://sonyglobal.wd1.myworkdayjobs.com/SonyGlobalCareers"
+  },
+  "Whatfix": {
+    "ats": "unknown",
+    "target_url": "https://whatfix101.hire.trakstar.com/"
+  }
+}
