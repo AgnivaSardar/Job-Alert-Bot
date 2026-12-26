@@ -15,7 +15,8 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 LEADS_XLSX_FILE = Path("job_leads.xlsx")
 TAB_NAME = "Job Leads"
-HEADERS = ["Company", "CTC / Stipend", "Title", "Location", "Source", "URL", "Date Added", "Status"]
+HEADERS = ["Company", "Role", "Location", "Apply link", "Pay", "Date applied", "Status", "Low CTC (LPA)", "High CTC (LPA)"]
+MIN_CTC_LPA = 9.0
 STATUS_OPTIONS = [
     "Lead", "Applied", "Under Review", "Shortlisted",
     "OA / Assessment", "Interviewing", "Offer",
@@ -55,6 +56,32 @@ def _normalize_status(val: str) -> str:
     return mapping.get(low, s if s in STATUS_OPTIONS else "Lead")
 
 
+def _parse_lpa_range(ctc_str: str):
+    """Extract (low_lpa, high_lpa) from strings like '25-45 LPA' or '8.0-15.8 LPA'."""
+    import re
+    s = (ctc_str or "").strip()
+    if not s or "month" in s.lower() or "inr" in s.lower() or "₹" in s:
+        return "", ""
+    nums = re.findall(r"\d+(?:\.\d+)?", s)
+    if len(nums) >= 2:
+        return nums[0], nums[1]
+    if len(nums) == 1:
+        return nums[0], nums[0]
+    return "", ""
+
+
+def _passes_min_ctc(low_s: str, high_s: str) -> bool:
+    """Drop roles whose known/estimated High CTC is < 9 LPA."""
+    try:
+        if high_s:
+            return float(high_s) >= MIN_CTC_LPA
+        if low_s:
+            return float(low_s) >= MIN_CTC_LPA
+    except ValueError:
+        pass
+    return True
+
+
 def _canon_key(title: str, url: str) -> str:
     return f"{(title or '').strip().lower()}|{(url or '').rstrip('/').strip().lower()}"
 
@@ -78,24 +105,31 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
         for row in ws_old.iter_rows(min_row=2, values_only=True):
             if not any(row):
                 continue
-            url_val = str(row[col_idx["URL"]] or "").strip() if "URL" in col_idx else ""
-            st_val = _normalize_status(str(row[col_idx["Status"]] or "Lead")) if "Status" in col_idx else "Lead"
-            dt_val = str(row[col_idx["Date Added"]] or today_str).strip() if "Date Added" in col_idx else today_str
-            comp_val = str(row[col_idx["Company"]] or "").strip() if "Company" in col_idx else ""
-            title_val = str(row[col_idx["Title"]] or "").strip() if "Title" in col_idx else ""
-            if url_val:
+            url_val = str(row[col_idx.get("Apply link", col_idx.get("URL", 3))] or "").strip()
+            st_val = _normalize_status(str(row[col_idx.get("Status", 6)] or "Lead"))
+            dt_val = str(row[col_idx.get("Date applied", col_idx.get("Date Added", 5))] or today_str).strip()
+            comp_val = str(row[col_idx.get("Company", 0)] or "").strip()
+            title_val = str(row[col_idx.get("Role", col_idx.get("Title", 1))] or "").strip()
+            loc_val = str(row[col_idx.get("Location", 2)] or "").strip()
+            pay_val = str(row[col_idx.get("Pay", col_idx.get("CTC / Stipend", 4))] or "").strip()
+            low_val = str(row[col_idx["Low CTC (LPA)"]] or "").strip() if "Low CTC (LPA)" in col_idx else ""
+            high_val = str(row[col_idx["High CTC (LPA)"]] or "").strip() if "High CTC (LPA)" in col_idx else ""
+            if not low_val and not high_val:
+                low_val, high_val = _parse_lpa_range(pay_val)
+            if url_val and _passes_min_ctc(low_val, high_val):
                 ck = _canon_key(title_val, url_val)
                 existing_status[ck] = st_val or "Lead"
                 existing_dates[ck] = dt_val or today_str
                 existing_rows.append({
                     "company": comp_val,
-                    "ctc": str(row[col_idx.get("CTC / Stipend", 1)] or "").strip(),
                     "title": title_val,
-                    "location": str(row[col_idx.get("Location", 3)] or "").strip(),
-                    "source": str(row[col_idx.get("Source", 4)] or "").strip(),
+                    "location": loc_val,
                     "url": url_val,
+                    "pay": pay_val,
                     "date_added": dt_val or today_str,
                     "status": st_val or "Lead",
+                    "low_ctc": low_val,
+                    "high_ctc": high_val,
                 })
         wb_old.close()
 
@@ -107,16 +141,20 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
         u = str(m.get("url") or "").strip()
         t = str(m.get("title") or "").strip()
         ck = _canon_key(t, u)
-        src = str(m.get("source_tag") or "").strip("[]") or ("Direct" if (m.get("source") or "direct") == "direct" else str(m.get("source")))
+        ctc_raw = str(m.get("ctc") or "").strip()
+        low_v, high_v = _parse_lpa_range(ctc_raw)
+        if not _passes_min_ctc(low_v, high_v):
+            continue
         merged[ck] = {
             "company": str(m.get("company") or "").strip(),
-            "ctc": str(m.get("ctc") or "").strip(),
             "title": t,
             "location": str(m.get("location") or "").strip(),
-            "source": src,
             "url": u,
+            "pay": ctc_raw or "Not published",
             "date_added": existing_dates.get(ck, today_str),
             "status": existing_status.get(ck, "Lead"),
+            "low_ctc": low_v,
+            "high_ctc": high_v,
         }
 
     # Sort lexicographically by company (case-insensitive), then title
@@ -158,34 +196,39 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
         top_side = block_top_side if is_new_block else thin_side
         row_border = Border(top=top_side, bottom=thin_side, left=thin_side, right=thin_side)
 
-        vals = [item["company"], item["ctc"], item["title"], item["location"], item["source"], item["url"], item.get("date_added", today_str), item["status"]]
+        vals = [
+            item["company"], item["title"], item["location"], item["url"],
+            item.get("pay", "Not published"), item.get("date_added", today_str),
+            item["status"], item.get("low_ctc", ""), item.get("high_ctc", ""),
+        ]
         ws.append(vals)
         for c_idx in range(1, len(HEADERS) + 1):
             cell = ws.cell(row=r_idx, column=c_idx)
             cell.fill = row_fill
             cell.border = row_border
-            cell.alignment = Alignment(horizontal="left", vertical="center", wrap_text=False)
+            cell.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
             if c_idx == 1:
                 cell.font = bold_font
-            elif c_idx == 6 and item["url"].startswith("http"):
+            elif c_idx == 4 and item["url"].startswith("http"):
                 cell.hyperlink = item["url"]
                 cell.font = link_font
-            elif c_idx == 8:
+            elif c_idx == 7:
                 bg, fg = STATUS_COLORS.get(item["status"], ("F3F4F6", "111827"))
                 cell.fill = PatternFill("solid", fgColor=bg)
                 cell.font = Font(name="Calibri", size=10, bold=True, color=fg)
                 cell.alignment = Alignment(horizontal="center", vertical="center")
             else:
                 cell.font = body_font
-        ws.row_dimensions[r_idx].height = 20
+        ws.row_dimensions[r_idx].height = 24
 
-    # Minimalistic Status dropdown
+    # Minimalistic Status dropdown on column G
     dv = DataValidation(type="list", formula1='"' + ",".join(STATUS_OPTIONS) + '"', allow_blank=False)
     ws.add_data_validation(dv)
     if ordered:
-        dv.add(f"H2:H{len(ordered) + 1}")
+        dv.add(f"G2:G{len(ordered) + 1}")
+        ws.auto_filter.ref = f"A1:I{len(ordered) + 1}"
 
-    widths = [26, 18, 46, 28, 13, 44, 13, 14]
+    widths = [24, 42, 26, 36, 22, 14, 16, 14, 14]
     for i, w in enumerate(widths, start=1):
         ws.column_dimensions[get_column_letter(i)].width = w
 
@@ -227,12 +270,16 @@ def sync_to_gsheet(ordered: List[Dict[str, str]], sheet_id: str = GSHEET_ID) -> 
         if len(existing_rows) > 1:
             hdrs = existing_rows[0]
             ci = {h: i for i, h in enumerate(hdrs)}
-            if "URL" in ci and "Status" in ci:
+            if "Apply link" in ci or "URL" in ci:
+                u_col = ci.get("Apply link", ci.get("URL"))
+                t_col = ci.get("Role", ci.get("Title"))
+                d_col = ci.get("Date applied", ci.get("Date Added"))
+                s_col = ci.get("Status")
                 for r in existing_rows[1:]:
-                    t_v = r[ci["Title"]] if "Title" in ci and ci["Title"] < len(r) else ""
-                    u_v = r[ci["URL"]] if ci["URL"] < len(r) else ""
-                    s_v = _normalize_status(r[ci["Status"]] if ci["Status"] < len(r) else "Lead")
-                    d_v = r[ci["Date Added"]] if "Date Added" in ci and ci["Date Added"] < len(r) else today_str
+                    t_v = r[t_col] if t_col is not None and t_col < len(r) else ""
+                    u_v = r[u_col] if u_col is not None and u_col < len(r) else ""
+                    s_v = _normalize_status(r[s_col] if s_col is not None and s_col < len(r) else "Lead")
+                    d_v = r[d_col] if d_col is not None and d_col < len(r) else today_str
                     if u_v:
                         ck = _canon_key(t_v, u_v)
                         gs_status[ck] = s_v or "Lead"
@@ -242,28 +289,39 @@ def sync_to_gsheet(ordered: List[Dict[str, str]], sheet_id: str = GSHEET_ID) -> 
             ck = _canon_key(item["title"], item["url"])
             st = gs_status.get(ck, item["status"])
             dt = gs_dates.get(ck, item.get("date_added", today_str))
-            values.append([item["company"], item["ctc"], item["title"], item["location"], item["source"], item["url"], dt, st])
+            values.append([
+                item["company"], item["title"], item["location"], item["url"],
+                item.get("pay", "Not published"), dt, st,
+                item.get("low_ctc", ""), item.get("high_ctc", ""),
+            ])
         ws.clear()
         ws.update(range_name="A1", values=values)
         if ordered:
             def _hex_to_rgb(hx: str):
                 return {"red": int(hx[0:2], 16) / 255.0, "green": int(hx[2:4], 16) / 255.0, "blue": int(hx[4:6], 16) / 255.0}
 
-            reqs = [{
-                "setDataValidation": {
-                    "range": {"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": len(ordered) + 1, "startColumnIndex": 7, "endColumnIndex": 8},
-                    "rule": {
-                        "condition": {"type": "ONE_OF_LIST", "values": [{"userEnteredValue": s} for s in STATUS_OPTIONS]},
-                        "showCustomUi": True,
-                        "strict": True,
-                    },
-                }
-            }]
+            reqs = [
+                {
+                    "setDataValidation": {
+                        "range": {"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": len(ordered) + 1, "startColumnIndex": 6, "endColumnIndex": 7},
+                        "rule": {
+                            "condition": {"type": "ONE_OF_LIST", "values": [{"userEnteredValue": s} for s in STATUS_OPTIONS]},
+                            "showCustomUi": True,
+                            "strict": True,
+                        },
+                    }
+                },
+                {
+                    "setBasicFilter": {
+                        "filter": {"range": {"sheetId": ws.id, "startRowIndex": 0, "endRowIndex": len(ordered) + 1, "startColumnIndex": 0, "endColumnIndex": 9}}
+                    }
+                },
+            ]
             for st_name, (bg_hex, fg_hex) in STATUS_COLORS.items():
                 reqs.append({
                     "addConditionalFormatRule": {
                         "rule": {
-                            "ranges": [{"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": 2000, "startColumnIndex": 7, "endColumnIndex": 8}],
+                            "ranges": [{"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": 2000, "startColumnIndex": 6, "endColumnIndex": 7}],
                             "booleanRule": {
                                 "condition": {"type": "TEXT_EQ", "values": [{"userEnteredValue": st_name}]},
                                 "format": {
