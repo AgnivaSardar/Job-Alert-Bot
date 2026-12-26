@@ -103,12 +103,12 @@ def _parse_lpa_range(ctc_str: str):
 
 
 def _to_int_ctc(val: str) -> str:
-    """Convert numeric CTC string to a strict integer string (e.g. '9.5' -> '10', '9.16' -> '9')."""
+    """Convert numeric CTC string to a 2-digit zero-padded integer string (e.g. '6' -> '06', '9.5' -> '10')."""
     s = (val or "").strip().rstrip(".")
     if not s:
         return ""
     try:
-        return str(int(round(float(s))))
+        return f"{int(round(float(s))):02d}"
     except ValueError:
         return ""
 
@@ -160,6 +160,17 @@ def _norm_title_for_dedup(title: str) -> str:
     return t
 
 
+def _extract_job_id(title: str, url: str) -> str:
+    """Extract a canonical requisition/job ID from title or URL if present."""
+    import re
+    for s in (title or "", url or ""):
+        # Workday / Oracle / Greenhouse / LinkedIn / Amazon / Lever-like IDs
+        m = re.search(r"(?:_|-|/|\b)(JR\d{5,}|REQ\d{5,}|R-?\d{5,}|REF\d{5,}[A-Z]?|26\d{6,}|\d{6,})(?:\b|/|$|\?)", s, re.I)
+        if m:
+            return m.group(1).upper().lstrip("_-/")
+    return ""
+
+
 def _canon_key(title: str, url: str) -> str:
     return f"{_norm_title_for_dedup(title)}|{_clean_url_for_dedup(url)}"
 
@@ -181,6 +192,7 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
         ws_old = wb_old[TAB_NAME] if TAB_NAME in wb_old.sheetnames else wb_old.active
         hdrs = [str(c.value or "").strip() for c in ws_old[1]]
         col_idx = {h: i for i, h in enumerate(hdrs)}
+        last_company = ""
         for row in ws_old.iter_rows(min_row=2, values_only=True):
             if not any(row):
                 continue
@@ -188,6 +200,10 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
             st_val = _normalize_status(str(row[col_idx.get("Status", 6)] or "Lead"))
             dt_val = str(row[col_idx.get("Date applied", col_idx.get("Date Added", 5))] or today_str).strip()
             comp_val = str(row[col_idx.get("Company", 0)] or "").strip()
+            if comp_val:
+                last_company = comp_val
+            else:
+                comp_val = last_company
             title_val = str(row[col_idx.get("Role", col_idx.get("Title", 1))] or "").strip()
             loc_val = str(row[col_idx.get("Location", 2)] or "").strip()
             pay_val = str(row[col_idx.get("Pay", col_idx.get("CTC / Stipend", 4))] or "").strip() or "Not specified"
@@ -241,10 +257,11 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
             "high_ctc": _to_int_ctc(high_v),
         }
 
-    # Deduplicate same company + normalized title across different URLs (prefer non-Lead status)
+    # Deduplicate same company + job_id (if present) or normalized title across different URLs
     deduped_by_title: Dict[tuple, Dict[str, str]] = {}
     for r in merged.values():
-        tk = (r["company"].lower(), _norm_title_for_dedup(r["title"]))
+        jid = _extract_job_id(r["title"], r["url"])
+        tk = (r["company"].lower(), f"id:{jid}") if jid else (r["company"].lower(), _norm_title_for_dedup(r["title"]))
         prev = deduped_by_title.get(tk)
         if prev is None:
             deduped_by_title[tk] = r
@@ -275,21 +292,29 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
 
     fill_a = PatternFill("solid", fgColor="FFFFFF")
     fill_b = PatternFill("solid", fgColor="F8FAFC")
+    COMPANY_PALETTE = ["EEF2FF", "ECFDF5", "FFFBEB", "FDF2F8", "F0F9FF", "F5F3FF"]
     link_font = Font(name="Calibri", size=10, color="2563EB", underline="single")
     body_font = Font(name="Calibri", size=10, color="111827")
-    bold_font = Font(name="Calibri", size=10, bold=True, color="111827")
+    company_font = Font(name="Calibri", size=12, bold=True, color="111827")
     thin_side = Side(style="thin", color="E5E7EB")
     block_top_side = Side(style="thin", color="CBD5E1")
 
     prev_comp = None
     block_toggle = False
+    block_idx = -1
+    company_blocks = []  # (start_row, end_row, palette_hex)
     for r_idx, item in enumerate(ordered, start=2):
         comp_low = item["company"].lower()
         is_new_block = comp_low != prev_comp
         if is_new_block:
             block_toggle = not block_toggle
+            block_idx += 1
             prev_comp = comp_low
+            company_blocks.append([r_idx, r_idx, COMPANY_PALETTE[block_idx % len(COMPANY_PALETTE)]])
+        else:
+            company_blocks[-1][1] = r_idx
         row_fill = fill_a if block_toggle else fill_b
+        comp_fill = PatternFill("solid", fgColor=company_blocks[-1][2])
         top_side = block_top_side if is_new_block else thin_side
         row_border = Border(top=top_side, bottom=thin_side, left=thin_side, right=thin_side)
 
@@ -301,11 +326,11 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
         ws.append(vals)
         for c_idx in range(1, len(HEADERS) + 1):
             cell = ws.cell(row=r_idx, column=c_idx)
-            cell.fill = row_fill
+            cell.fill = comp_fill if c_idx == 1 else row_fill
             cell.border = row_border
             cell.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
             if c_idx == 1:
-                cell.font = bold_font
+                cell.font = company_font
             elif c_idx == 4 and item["url"].startswith("http"):
                 cell.hyperlink = item["url"]
                 cell.font = link_font
@@ -325,7 +350,11 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
         dv.add(f"G2:G{len(ordered) + 1}")
         ws.auto_filter.ref = f"A1:I{len(ordered) + 1}"
 
-    widths = [24, 42, 26, 36, 22, 14, 16, 14, 14]
+    for start_r, end_r, _ in company_blocks:
+        if end_r > start_r:
+            ws.merge_cells(start_row=start_r, start_column=1, end_row=end_r, end_column=1)
+
+    widths = [28, 42, 26, 36, 22, 14, 16, 14, 14]
     for i, w in enumerate(widths, start=1):
         ws.column_dimensions[get_column_letter(i)].width = w
 
@@ -400,6 +429,11 @@ def sync_to_gsheet(ordered: List[Dict[str, str]], sheet_id: str = GSHEET_ID) -> 
 
             reqs = [
                 {
+                    "unmergeCells": {
+                        "range": {"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": 2000, "startColumnIndex": 0, "endColumnIndex": 1}
+                    }
+                },
+                {
                     "setDataValidation": {
                         "range": {"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": len(ordered) + 1, "startColumnIndex": 6, "endColumnIndex": 7},
                         "rule": {
@@ -429,6 +463,38 @@ def sync_to_gsheet(ordered: List[Dict[str, str]], sheet_id: str = GSHEET_ID) -> 
                             },
                         },
                         "index": 0,
+                    }
+                })
+            # Merge and color-code Company blocks in Column A (bold 12pt)
+            gs_palette = ["EEF2FF", "ECFDF5", "FFFBEB", "FDF2F8", "F0F9FF", "F5F3FF"]
+            g_blocks = []
+            prev_c = None
+            for idx_o, it_o in enumerate(ordered, start=1):
+                c_low = it_o["company"].lower()
+                if c_low != prev_c:
+                    prev_c = c_low
+                    g_blocks.append([idx_o, idx_o + 1, gs_palette[len(g_blocks) % len(gs_palette)]])
+                else:
+                    g_blocks[-1][1] = idx_o + 1
+            for s_r, e_r, bg_hx in g_blocks:
+                if e_r - s_r > 1:
+                    reqs.append({
+                        "mergeCells": {
+                            "range": {"sheetId": ws.id, "startRowIndex": s_r, "endRowIndex": e_r, "startColumnIndex": 0, "endColumnIndex": 1},
+                            "mergeType": "MERGE_ALL",
+                        }
+                    })
+                reqs.append({
+                    "repeatCell": {
+                        "range": {"sheetId": ws.id, "startRowIndex": s_r, "endRowIndex": e_r, "startColumnIndex": 0, "endColumnIndex": 1},
+                        "cell": {
+                            "userEnteredFormat": {
+                                "backgroundColor": _hex_to_rgb(bg_hx),
+                                "verticalAlignment": "MIDDLE",
+                                "textFormat": {"bold": True, "fontSize": 12},
+                            }
+                        },
+                        "fields": "userEnteredFormat(backgroundColor,verticalAlignment,textFormat)",
                     }
                 })
             sh.batch_update({"requests": reqs})
