@@ -2658,7 +2658,7 @@ async def check_company(
 
 
 async def send_telegram_text(session: aiohttp.ClientSession, bot_token: str, chat_id: str, text: str) -> None:
-    """Send a single HTML-formatted Telegram message."""
+    """Send a single HTML-formatted Telegram message with retry on transient network errors."""
     api_url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
     payload = {
         "chat_id": chat_id,
@@ -2666,9 +2666,17 @@ async def send_telegram_text(session: aiohttp.ClientSession, bot_token: str, cha
         "parse_mode": "HTML",
         "disable_web_page_preview": True,
     }
-    async with session.post(api_url, json=payload) as resp:
-        if resp.status != 200:
-            print(f"[WARN] Telegram API returned {resp.status}: {await resp.text()}")
+    for attempt in range(3):
+        try:
+            async with session.post(api_url, json=payload) as resp:
+                if resp.status != 200:
+                    print(f"[WARN] Telegram API returned {resp.status}: {await resp.text()}")
+                return
+        except (aiohttp.ClientError, asyncio.TimeoutError) as e:
+            if attempt < 2:
+                await asyncio.sleep(1 + attempt * 2)
+            else:
+                print(f"[WARN] Telegram send failed after 3 attempts: {e}")
 
 
 async def send_telegram_alert(
