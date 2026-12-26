@@ -141,7 +141,58 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
         ws.column_dimensions[get_column_letter(i)].width = w
 
     wb.save(xlsx_path)
+    sync_to_gsheet(ordered)
     return len(ordered)
+
+
+GSHEET_ID = "1XuXDpO1O-ehkwO8f84_12HaBEs57UQjIA_hwPw6fWag"
+
+
+def sync_to_gsheet(ordered: List[Dict[str, str]], sheet_id: str = GSHEET_ID) -> None:
+    """Sync ordered leads to Google Sheets if GOOGLE_SERVICE_ACCOUNT_JSON is configured."""
+    import os
+    sa_raw = os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON", "").strip()
+    sa_file = Path("google_service_account.json")
+    if not sa_raw and not sa_file.exists():
+        print("[INFO] Google Sheet sync skipped (set GOOGLE_SERVICE_ACCOUNT_JSON secret to enable).")
+        return
+    try:
+        import gspread
+        from google.oauth2.service_account import Credentials
+    except ImportError:
+        print("[INFO] Google Sheet sync skipped (install gspread & google-auth to enable).")
+        return
+    try:
+        creds_info = json.loads(sa_raw) if sa_raw else json.loads(sa_file.read_text(encoding="utf-8"))
+        creds = Credentials.from_service_account_info(creds_info, scopes=["https://www.googleapis.com/auth/spreadsheets"])
+        gc = gspread.authorize(creds)
+        sh = gc.open_by_key(sheet_id)
+        try:
+            ws = sh.worksheet(TAB_NAME)
+        except gspread.WorksheetNotFound:
+            ws = sh.add_worksheet(title=TAB_NAME, rows=max(200, len(ordered) + 20), cols=len(HEADERS))
+        existing_rows = ws.get_all_values()
+        gs_status: Dict[str, str] = {}
+        if len(existing_rows) > 1:
+            hdrs = existing_rows[0]
+            ci = {h: i for i, h in enumerate(hdrs)}
+            if "URL" in ci and "Status" in ci:
+                for r in existing_rows[1:]:
+                    t_v = r[ci["Title"]] if "Title" in ci and ci["Title"] < len(r) else ""
+                    u_v = r[ci["URL"]] if ci["URL"] < len(r) else ""
+                    s_v = r[ci["Status"]] if ci["Status"] < len(r) else "New"
+                    if u_v:
+                        gs_status[_canon_key(t_v, u_v)] = s_v or "New"
+        values = [HEADERS]
+        for item in ordered:
+            ck = _canon_key(item["title"], item["url"])
+            st = gs_status.get(ck, item["status"])
+            values.append([item["company"], item["ctc"], item["title"], item["location"], item["source"], item["url"], st])
+        ws.clear()
+        ws.update(range_name="A1", values=values)
+        print(f"[INFO] Synced {len(ordered)} leads to Google Sheet ({sheet_id}).")
+    except Exception as exc:
+        print(f"[WARN] Google Sheet sync failed: {exc}")
 
 
 if __name__ == "__main__":
