@@ -180,8 +180,9 @@ def _clean_url_for_dedup(url: str) -> str:
 def _norm_title_for_dedup(title: str) -> str:
     import re
     t = (title or "").strip().lower()
-    # Strip leading bracket tags like [Backend, Onsite]
-    t = re.sub(r"^\s*\[[^\]]+\]\s*", "", t)
+    # Keep role words from leading bracket tags like [Backend, Onsite], drop mode words
+    t = re.sub(r"[\[\]]", " ", t)
+    t = re.sub(r"\b(?:onsite|remote|hybrid)\b", "", t)
     # Strip parentheticals >= 18 chars or containing req/job/lever/greenhouse/workday/keka/linkedin BEFORE splitting on ';'
     t = re.sub(r"\s*\([^)]{18,}\)", "", t)
     t = re.sub(r"\s*\((?:\d+|r\d+|jr\d+|wd\d+|req\s*\w+|job\s+\w+|linkedin\s+\w+|greenhouse\s*\w*|workday\s*\w*|lever\s*\w*|keka\s+\w+|2 positions|3 positions|sey\w+|cmv\w+)[^)]*\)", "", t, flags=re.I)
@@ -189,8 +190,9 @@ def _norm_title_for_dedup(title: str) -> str:
     t = re.sub(r"\s*\([^)]*$", "", t)  # strip any unclosed '(' left after ';' split
     t = re.sub(r"\.?\s*\b(?:applied|rejected|closed|withdrawn|excluded|ghosted|note|shortlisted)\b.*$", "", t, flags=re.I)
     t = re.sub(r"\b(?:req|r\d{5,}|jr\d{5,}|wd\d{5,})\b", "", t, flags=re.I)
-    t = re.sub(r"[^a-z0-9]+", " ", t).strip()
-    return t
+    t = re.sub(r"\btech\b", "technology", t)
+    tokens = [w for w in re.findall(r"[a-z0-9]+", t) if w not in ("and", "of", "for", "the", "in", "at", "2027")]
+    return " ".join(sorted(tokens))
 
 
 def _extract_job_id(title: str, url: str) -> str:
