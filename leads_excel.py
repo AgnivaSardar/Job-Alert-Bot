@@ -56,6 +56,34 @@ def _normalize_status(val: str) -> str:
     return mapping.get(low, s if s in STATUS_OPTIONS else "Lead")
 
 
+def _load_company_ctc_map() -> Dict[str, tuple]:
+    """Load Low/High CTC (LPA) map from companies.xlsx ('All Companies' tab)."""
+    ctc_map: Dict[str, tuple] = {}
+    xlsx = Path("companies.xlsx")
+    if not xlsx.exists():
+        return ctc_map
+    try:
+        wb = openpyxl.load_workbook(xlsx, read_only=True, data_only=True)
+        ws = wb["All Companies"] if "All Companies" in wb.sheetnames else wb.active
+        rows = ws.iter_rows(values_only=True)
+        hdrs = [str(h or "").strip().lower() for h in next(rows, [])]
+        ci_co = next((i for i, h in enumerate(hdrs) if "company" in h), 0)
+        ci_lo = next((i for i, h in enumerate(hdrs) if "low" in h and "ctc" in h), None)
+        ci_hi = next((i for i, h in enumerate(hdrs) if "high" in h and "ctc" in h), None)
+        for r in rows:
+            co = str(r[ci_co] or "").strip() if ci_co < len(r) else ""
+            if not co:
+                continue
+            lo = str(r[ci_lo] or "").strip() if ci_lo is not None and ci_lo < len(r) else ""
+            hi = str(r[ci_hi] or "").strip() if ci_hi is not None and ci_hi < len(r) else ""
+            if lo or hi:
+                ctc_map[co.lower()] = (lo, hi)
+        wb.close()
+    except Exception:
+        pass
+    return ctc_map
+
+
 def _parse_lpa_range(ctc_str: str):
     """Extract (low_lpa, high_lpa) from strings like '25-45 LPA' or '8.0-15.8 LPA'."""
     import re
@@ -96,6 +124,7 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
     existing_dates: Dict[str, str] = {}
     existing_rows: List[Dict[str, str]] = []
     today_str = datetime.date.today().isoformat()
+    ctc_map = _load_company_ctc_map()
 
     if xlsx_path.exists():
         wb_old = openpyxl.load_workbook(xlsx_path, data_only=True)
@@ -111,11 +140,13 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
             comp_val = str(row[col_idx.get("Company", 0)] or "").strip()
             title_val = str(row[col_idx.get("Role", col_idx.get("Title", 1))] or "").strip()
             loc_val = str(row[col_idx.get("Location", 2)] or "").strip()
-            pay_val = str(row[col_idx.get("Pay", col_idx.get("CTC / Stipend", 4))] or "").strip()
+            pay_val = str(row[col_idx.get("Pay", col_idx.get("CTC / Stipend", 4))] or "").strip() or "Not specified"
             low_val = str(row[col_idx["Low CTC (LPA)"]] or "").strip() if "Low CTC (LPA)" in col_idx else ""
             high_val = str(row[col_idx["High CTC (LPA)"]] or "").strip() if "High CTC (LPA)" in col_idx else ""
             if not low_val and not high_val:
                 low_val, high_val = _parse_lpa_range(pay_val)
+            if (not low_val and not high_val) and comp_val.lower() in ctc_map:
+                low_val, high_val = ctc_map[comp_val.lower()]
             if url_val and _passes_min_ctc(low_val, high_val):
                 ck = _canon_key(title_val, url_val)
                 existing_status[ck] = st_val or "Lead"
@@ -143,14 +174,17 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
         ck = _canon_key(t, u)
         ctc_raw = str(m.get("ctc") or "").strip()
         low_v, high_v = _parse_lpa_range(ctc_raw)
+        comp_str = str(m.get("company") or "").strip()
+        if (not low_v and not high_v) and comp_str.lower() in ctc_map:
+            low_v, high_v = ctc_map[comp_str.lower()]
         if not _passes_min_ctc(low_v, high_v):
             continue
         merged[ck] = {
-            "company": str(m.get("company") or "").strip(),
+            "company": comp_str,
             "title": t,
             "location": str(m.get("location") or "").strip(),
             "url": u,
-            "pay": ctc_raw or "Not published",
+            "pay": ctc_raw or "Not specified",
             "date_added": existing_dates.get(ck, today_str),
             "status": existing_status.get(ck, "Lead"),
             "low_ctc": low_v,
@@ -287,11 +321,12 @@ def sync_to_gsheet(ordered: List[Dict[str, str]], sheet_id: str = GSHEET_ID) -> 
         values = [HEADERS]
         for item in ordered:
             ck = _canon_key(item["title"], item["url"])
-            st = gs_status.get(ck, item["status"])
+            gs_st = gs_status.get(ck, "Lead")
+            st = gs_st if gs_st != "Lead" else item["status"]
             dt = gs_dates.get(ck, item.get("date_added", today_str))
             values.append([
                 item["company"], item["title"], item["location"], item["url"],
-                item.get("pay", "Not published"), dt, st,
+                item.get("pay", "Not specified") or "Not specified", dt, st,
                 item.get("low_ctc", ""), item.get("high_ctc", ""),
             ])
         ws.clear()
