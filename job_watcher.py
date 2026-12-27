@@ -2978,16 +2978,21 @@ async def main() -> None:
                         for tr in agg_traces:
                             afp.write(json.dumps(tr, ensure_ascii=False) + "\n")
 
-            new_jobs = []
+            raw_new_jobs = []
             seen_run = set(seen)
             for job in all_matches:
                 job_id = make_job_id(job["title"], job["url"])
-                if job_id not in seen_run:
-                    new_jobs.append(job)
-                    seen_run.add(job_id)
+                pair_id = f"pair:{normalize_company_norm(job['company'])}|{normalize_title_norm(job['title'])}"
+                if job_id not in seen_run and pair_id not in seen_run:
+                    raw_new_jobs.append(job)
+                seen_run.add(job_id)
+                seen_run.add(pair_id)
+
+            from leads_excel import filter_qualified_jobs, update_leads_excel
+            new_jobs = filter_qualified_jobs(raw_new_jobs)
 
             (reports_dir / "latest_matches.json").write_text(json.dumps(new_jobs, indent=2), encoding="utf-8")
-            print(f"[INFO] Matched India/Remote roles: {len(all_matches)} | New: {len(new_jobs)}")
+            print(f"[INFO] Matched India/Remote roles: {len(all_matches)} | Raw New: {len(raw_new_jobs)} | Qualified (>=8 LPA): {len(new_jobs)}")
 
             if args.dry_run:
                 for j in new_jobs:
@@ -2996,7 +3001,6 @@ async def main() -> None:
                     print(f"  - {j['company']}{tag_str}{ctc_str}: {j['title']} [{j['location']}] ({j['url']})")
                 return
 
-            from leads_excel import update_leads_excel
             total_excel = update_leads_excel(all_matches)
             print(f"[INFO] Updated job_leads.xlsx ({total_excel} total rows)")
 

@@ -115,32 +115,69 @@ def _to_int_ctc(val: str) -> str:
         return ""
 
 
+_GEMINI_CACHE: Dict[tuple, tuple] = {}
+
+
 def _estimate_ctc_with_gemini(company: str, title: str) -> tuple:
     """Query Gemini API for entry-level SDE/tech PPO CTC (low, high) in LPA."""
     import os, re, urllib.request
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key or not company:
         return "", ""
+    ck = (company.strip().lower(), title.strip().lower()[:60])
+    if ck in _GEMINI_CACHE:
+        return _GEMINI_CACHE[ck]
     prompt = (
         f"Estimate the typical entry-level SDE/tech full-time PPO total CTC range in India (in LPA, integers only) "
         f"for company '{company}' and role '{title}'. Reply ONLY in format: LOW-HIGH (e.g. 10-16)."
     )
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
     body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
-    try:
-        req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        txt = data["candidates"][0]["content"]["parts"][0]["text"].strip()
-        nums = re.findall(r"\d+(?:\.\d+)?", txt)
-        if len(nums) >= 2:
-            return _to_int_ctc(nums[0]), _to_int_ctc(nums[1])
-        if len(nums) == 1:
-            v = _to_int_ctc(nums[0])
-            return v, v
-    except Exception:
-        pass
+    for model in ("gemini-3.8-flash", "gemini-flash-latest"):
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+        try:
+            req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            txt = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+            nums = re.findall(r"\d+(?:\.\d+)?", txt)
+            if len(nums) >= 2:
+                res = (_to_int_ctc(nums[0]), _to_int_ctc(nums[1]))
+                _GEMINI_CACHE[ck] = res
+                return res
+            if len(nums) == 1:
+                v = _to_int_ctc(nums[0])
+                res = (v, v)
+                _GEMINI_CACHE[ck] = res
+                return res
+        except Exception:
+            continue
     return "", ""
+
+
+def filter_qualified_jobs(jobs: List[Dict[str, str]]) -> List[Dict[str, str]]:
+    """Filter candidate jobs by EXCLUDED_COMPANIES and >=8 LPA Low / >=9 LPA High CTC before alerting."""
+    ctc_map = _load_company_ctc_map()
+    kept: List[Dict[str, str]] = []
+    for m in jobs:
+        comp = str(m.get("company") or "").strip()
+        title = str(m.get("title") or "").strip()
+        if not comp or not title or comp.lower() in EXCLUDED_COMPANIES:
+            continue
+        ctc_raw = str(m.get("ctc") or "").strip()
+        low_v, high_v = _parse_lpa_range(ctc_raw)
+        if (not low_v and not high_v) and comp.lower() in ctc_map:
+            low_v, high_v = ctc_map[comp.lower()]
+        if not low_v or not high_v:
+            g_lo, g_hi = _estimate_ctc_with_gemini(comp, title)
+            low_v = low_v or g_lo
+            high_v = high_v or g_hi
+        if not _passes_min_ctc(low_v, high_v):
+            continue
+        m_copy = dict(m)
+        if low_v and high_v and not m_copy.get("ctc"):
+            m_copy["ctc"] = f"{low_v}-{high_v} LPA"
+        kept.append(m_copy)
+    return kept
 
 
 def _passes_min_ctc(low_s: str, high_s: str) -> bool:
