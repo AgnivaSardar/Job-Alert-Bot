@@ -2978,17 +2978,17 @@ async def main() -> None:
                         for tr in agg_traces:
                             afp.write(json.dumps(tr, ensure_ascii=False) + "\n")
 
+            from leads_excel import _norm_title_for_dedup, filter_qualified_jobs, update_leads_excel
             raw_new_jobs = []
             seen_run = set(seen)
             for job in all_matches:
                 job_id = make_job_id(job["title"], job["url"])
-                pair_id = f"pair:{normalize_company_norm(job['company'])}|{normalize_title_norm(job['title'])}"
+                pair_id = f"pair:{job['company'].strip().lower()}|{_norm_title_for_dedup(job['title'])}"
                 if job_id not in seen_run and pair_id not in seen_run:
                     raw_new_jobs.append(job)
                 seen_run.add(job_id)
                 seen_run.add(pair_id)
 
-            from leads_excel import filter_qualified_jobs, update_leads_excel
             new_jobs = filter_qualified_jobs(raw_new_jobs)
 
             (reports_dir / "latest_matches.json").write_text(json.dumps(new_jobs, indent=2), encoding="utf-8")

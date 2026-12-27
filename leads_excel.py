@@ -115,7 +115,30 @@ def _to_int_ctc(val: str) -> str:
         return ""
 
 
-_GEMINI_CACHE: Dict[tuple, tuple] = {}
+_GEMINI_CACHE_FILE = Path("gemini_ctc_cache.json")
+_GEMINI_CACHE: Dict[str, tuple] = {}
+
+
+def _load_gemini_cache() -> None:
+    if not _GEMINI_CACHE and _GEMINI_CACHE_FILE.exists():
+        try:
+            data = json.loads(_GEMINI_CACHE_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                for k, v in data.items():
+                    if isinstance(v, list) and len(v) == 2:
+                        _GEMINI_CACHE[k] = (str(v[0]), str(v[1]))
+        except Exception:
+            pass
+
+
+def _save_gemini_cache() -> None:
+    try:
+        _GEMINI_CACHE_FILE.write_text(
+            json.dumps({k: list(v) for k, v in sorted(_GEMINI_CACHE.items())}, indent=2),
+            encoding="utf-8",
+        )
+    except Exception:
+        pass
 
 
 def _estimate_ctc_with_gemini(company: str, title: str) -> tuple:
@@ -124,30 +147,39 @@ def _estimate_ctc_with_gemini(company: str, title: str) -> tuple:
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key or not company:
         return "", ""
-    ck = (company.strip().lower(), title.strip().lower()[:60])
+    _load_gemini_cache()
+    ck = f"{company.strip().lower()}|{title.strip().lower()[:60]}"
     if ck in _GEMINI_CACHE:
         return _GEMINI_CACHE[ck]
     prompt = (
         f"Estimate the typical entry-level SDE/tech full-time PPO total CTC range in India (in LPA, integers only) "
-        f"for company '{company}' and role '{title}'. Reply ONLY in format: LOW-HIGH (e.g. 10-16)."
+        f"for company '{company}' and role '{title}'. Be conservative and realistic: only give >=8 LPA if '{company}' "
+        f"is a known established product company, MNC, or well-funded tech firm in India; for small/unlisted/unknown "
+        f"Indian startups, agencies, or training/edtech firms, estimate realistically (typically 3-6 or 4-7 LPA). "
+        f"Reply ONLY in format: LOW-HIGH (e.g. 4-7)."
     )
-    body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
-    for model in ("gemini-3.8-flash", "gemini-flash-latest"):
+    body = json.dumps({
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"maxOutputTokens": 20, "temperature": 0},
+    }).encode("utf-8")
+    for model in ("gemini-3-flash-preview", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview"):
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
         try:
             req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
-            with urllib.request.urlopen(req, timeout=10) as resp:
+            with urllib.request.urlopen(req, timeout=12) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             txt = data["candidates"][0]["content"]["parts"][0]["text"].strip()
             nums = re.findall(r"\d+(?:\.\d+)?", txt)
             if len(nums) >= 2:
                 res = (_to_int_ctc(nums[0]), _to_int_ctc(nums[1]))
                 _GEMINI_CACHE[ck] = res
+                _save_gemini_cache()
                 return res
             if len(nums) == 1:
                 v = _to_int_ctc(nums[0])
                 res = (v, v)
                 _GEMINI_CACHE[ck] = res
+                _save_gemini_cache()
                 return res
         except Exception:
             continue
@@ -214,20 +246,40 @@ def _clean_url_for_dedup(url: str) -> str:
     return urlunparse((p.scheme.lower(), host, path.rstrip("/"), "", q, "")).lower()
 
 
+_DEDUP_COMPANY_ALIASES = {
+    "target corporation": "target",
+    "target in india": "target",
+}
+
+
+def _dedup_company_key(company: str) -> str:
+    c = (company or "").strip().lower()
+    return _DEDUP_COMPANY_ALIASES.get(c, c)
+
+
 def _norm_title_for_dedup(title: str) -> str:
     import re
-    t = (title or "").strip().lower()
+    t = (title or "").strip()
+    # Cut off trailing description blocks introduced by ', req ', '; ', or prose sentences
+    t = re.split(
+        r"\s*(?:\([^)]*(?:;|req\b|job\s+\d|lever\b|greenhouse\b|workday\b|keka\b|linkedin\b|posting\b|eligibility\b|employer\b)|\.\s+(?:posting|no\s+|the\s+|eligibility|applied|rejected|closed|withdrawn|excluded|work\s+is|this\s+is|note:)|,\s*req\s+)",
+        t,
+        maxsplit=1,
+        flags=re.I,
+    )[0].strip()
+    t = t.lower()
     # Keep role words from leading bracket tags like [Backend, Onsite], drop mode words
     t = re.sub(r"[\[\]]", " ", t)
     t = re.sub(r"\b(?:onsite|remote|hybrid)\b", "", t)
-    # Strip parentheticals >= 18 chars or containing req/job/lever/greenhouse/workday/keka/linkedin BEFORE splitting on ';'
+    # Strip parentheticals >= 18 chars or containing req/job/id
     t = re.sub(r"\s*\([^)]{18,}\)", "", t)
     t = re.sub(r"\s*\((?:\d+|r\d+|jr\d+|wd\d+|req\s*\w+|job\s+\w+|linkedin\s+\w+|greenhouse\s*\w*|workday\s*\w*|lever\s*\w*|keka\s+\w+|2 positions|3 positions|sey\w+|cmv\w+)[^)]*\)", "", t, flags=re.I)
-    t = t.split(";")[0].strip()
-    t = re.sub(r"\s*\([^)]*$", "", t)  # strip any unclosed '(' left after ';' split
+    t = re.sub(r"\s*\([^)]*$", "", t)
     t = re.sub(r"\.?\s*\b(?:applied|rejected|closed|withdrawn|excluded|ghosted|note|shortlisted)\b.*$", "", t, flags=re.I)
     t = re.sub(r"\b(?:req|r\d{5,}|jr\d{5,}|wd\d{5,})\b", "", t, flags=re.I)
     t = re.sub(r"\btech\b", "technology", t)
+    t = re.sub(r"\bdev\b", "development", t)
+    t = re.sub(r"\bengg\b", "engineering", t)
     tokens = [w for w in re.findall(r"[a-z0-9]+", t) if w not in ("and", "of", "for", "the", "in", "at", "2027")]
     return " ".join(sorted(tokens))
 
@@ -285,20 +337,21 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
                 low_val, high_val = _parse_lpa_range(pay_val)
             if (not low_val and not high_val) and comp_val.lower() in ctc_map:
                 low_val, high_val = ctc_map[comp_val.lower()]
-            if url_val and _passes_min_ctc(low_val, high_val):
-                ck = _canon_key(title_val, url_val)
+            is_tracked = (st_val != "Lead")
+            if title_val and (is_tracked or _passes_min_ctc(low_val, high_val)):
+                ck = _canon_key(title_val, url_val or "not-saved")
                 existing_status[ck] = st_val or "Lead"
                 existing_dates[ck] = dt_val or today_str
                 existing_rows.append({
                     "company": comp_val,
                     "title": title_val,
                     "location": loc_val,
-                    "url": url_val,
+                    "url": url_val or "Not saved",
                     "pay": pay_val,
                     "date_added": dt_val or today_str,
                     "status": st_val or "Lead",
-                    "low_ctc": low_val,
-                    "high_ctc": high_val,
+                    "low_ctc": _to_int_ctc(low_val),
+                    "high_ctc": _to_int_ctc(high_val),
                 })
         wb_old.close()
 
@@ -313,6 +366,8 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
         if not t or not u or comp_str.lower() in EXCLUDED_COMPANIES:
             continue
         ck = _canon_key(t, u)
+        if ck in merged:
+            continue
         ctc_raw = str(m.get("ctc") or "").strip()
         low_v, high_v = _parse_lpa_range(ctc_raw)
         if (not low_v and not high_v) and comp_str.lower() in ctc_map:
@@ -335,13 +390,15 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
             "high_ctc": _to_int_ctc(high_v),
         }
 
-    # Deduplicate same company + normalized title, keeping distinct job IDs separate
-    # while merging rows where one lacks a job ID (e.g. 'Open' vs real URL)
+    # Deduplicate same company + normalized title:
+    # keep distinct job IDs on the same ATS separate, while merging Lead rows that
+    # match a tracked (non-Lead) row across providers (e.g. LinkedIn vs Workday).
+    from urllib.parse import urlparse
     by_co_title: Dict[tuple, List[Dict[str, str]]] = {}
     for r in merged.values():
         if r["company"].lower() in EXCLUDED_COMPANIES:
             continue
-        tk = (r["company"].lower(), _norm_title_for_dedup(r["title"]))
+        tk = (_dedup_company_key(r["company"]), _norm_title_for_dedup(r["title"]))
         by_co_title.setdefault(tk, []).append(r)
 
     deduped_list: List[Dict[str, str]] = []
@@ -374,7 +431,11 @@ def update_leads_excel(matches: List[Dict[str, str]], xlsx_path: Path = LEADS_XL
                     target["date_added"] = nr["date_added"]
                 if not target["url"].startswith("http") and nr["url"].startswith("http"):
                     target["url"] = nr["url"]
-            deduped_list.extend(by_jid.values())
+            has_tracked = any(v["status"] != "Lead" for v in by_jid.values())
+            for v in by_jid.values():
+                if has_tracked and v["status"] == "Lead":
+                    continue
+                deduped_list.append(v)
         else:
             best = max(no_jid, key=lambda r: (r["status"] != "Lead", r["url"].startswith("http"), bool(r["date_added"]), len(r["title"])))
             deduped_list.append(best)
@@ -529,16 +590,24 @@ def sync_to_gsheet(ordered: List[Dict[str, str]], sheet_id: str = GSHEET_ID) -> 
                 item.get("pay", "Not specified") or "Not specified", dt, st,
                 item.get("low_ctc", ""), item.get("high_ctc", ""),
             ])
+        if len(existing_rows) > 1:
+            try:
+                ws.unmerge_cells(f"A2:A{len(existing_rows)}")
+            except Exception:
+                pass
         ws.clear()
-        ws.update(range_name="A1", values=values)
+        ws.resize(rows=max(len(ordered) + 10, 100), cols=len(HEADERS))
+        ws.update(range_name="A1", values=values, value_input_option="RAW")
         if ordered:
             def _hex_to_rgb(hx: str):
                 return {"red": int(hx[0:2], 16) / 255.0, "green": int(hx[2:4], 16) / 255.0, "blue": int(hx[4:6], 16) / 255.0}
 
             reqs = [
                 {
-                    "unmergeCells": {
-                        "range": {"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": len(ordered) + 1, "startColumnIndex": 0, "endColumnIndex": 1}
+                    "repeatCell": {
+                        "range": {"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": len(ordered) + 1, "startColumnIndex": 7, "endColumnIndex": 9},
+                        "cell": {"userEnteredFormat": {"numberFormat": {"type": "TEXT"}}},
+                        "fields": "userEnteredFormat.numberFormat",
                     }
                 },
                 {
