@@ -2332,6 +2332,8 @@ async def check_company(
 ) -> Tuple[str, str, int, List[Dict[str, str]], str, List[Dict[str, str]], str, bool]:
     company, orig_url, ctc = item["company"], item["url"], item["ctc"]
     cached = ats_cache.get(company.strip().casefold(), {})
+    if not isinstance(cached, dict):
+        cached = {}
     ats = cached.get("ats", "unknown")
     target_url = html.unescape(cached.get("target_url", orig_url))
     final_url = html.unescape(cached.get("final_url", orig_url))
