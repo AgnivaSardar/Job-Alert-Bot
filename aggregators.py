@@ -367,13 +367,25 @@ async def probe_linkedin_guest(s: CurlAsyncSession, filters: Dict[str, Any]) -> 
     seen_u = set()
     http_st = None
     tpr = "r86400" if os.environ.get("GITHUB_ACTIONS", "").lower() == "true" else "r604800"
+    watchlist_names = []
+    wl_path = Path("manual_watchlist.json")
+    if wl_path.exists():
+        try:
+            watchlist_names = [k for k in json.loads(wl_path.read_text(encoding="utf-8")).keys() if len(k) > 2]
+        except Exception:
+            pass
+    wl_extra = []
+    if watchlist_names:
+        rot = int(time.time() // 3600) % len(watchlist_names)
+        for offset in range(min(2, len(watchlist_names))):
+            wl_extra.append(f'"{watchlist_names[(rot + offset) % len(watchlist_names)]}" intern')
     queries = (
         "Software Engineer Intern",
         "SDE Intern",
         "AI ML Intern",
         "Data Science Intern",
         "Backend Developer Intern",
-    )
+    ) + tuple(wl_extra)
     rate_limited = False
     for kw in queries:
         if rate_limited:
@@ -536,6 +548,13 @@ def _filter_batch(
     status_override: Optional[str] = None,
     note: str = "",
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    wl_set = set()
+    wl_path = Path("manual_watchlist.json")
+    if wl_path.exists():
+        try:
+            wl_set = {normalize_company_norm(k) for k in json.loads(wl_path.read_text(encoding="utf-8")).keys()}
+        except Exception:
+            pass
     passed_role = 0
     passed_spam = 0
     out: List[Dict[str, Any]] = []
@@ -559,6 +578,8 @@ def _filter_batch(
                 continue
             seen_local.add(pair)
             passed_spam += 1
+            base_tag = SOURCE_TAGS.get(source, f"[{source}]")
+            is_wl = normalize_company_norm(item["company"]) in wl_set
             out.append({
                 "company": item["company"] or source,
                 "ctc": item.get("stipend", ""),
@@ -566,8 +587,9 @@ def _filter_batch(
                 "url": item["url"],
                 "location": item["location"],
                 "source": source,
-                "source_tag": SOURCE_TAGS.get(source, f"[{source}]"),
+                "source_tag": f"{base_tag[:-1]} ★ Watchlist]" if is_wl and base_tag.endswith("]") else base_tag,
                 "stipend_inr": item.get("stipend_inr"),
+                "_wl": is_wl,
             })
     trace = {
         "source": source,
