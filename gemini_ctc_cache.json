@@ -1,4 +1,8 @@
 {
+  "ai startup impact|software engineer intern": [
+    "04",
+    "07"
+  ],
   "auxiliobits|software engineer intern": [
     "04",
     "07"
@@ -14,6 +18,10 @@
   "contineu|machine learning intern": [
     "04",
     "07"
+  ],
+  "india's future investors - money entertainment reality show|software engineer intern": [
+    "03",
+    "06"
   ],
   "inlighnx global ai|data science internship": [
     "03",
@@ -43,6 +51,14 @@
     "04",
     "07"
   ],
+  "normalyze|ai research intern": [
+    "12",
+    "18"
+  ],
+  "nxus|full stack developer internship": [
+    "04",
+    "07"
+  ],
   "ppstack|data intern": [
     "03",
     "06"
@@ -59,7 +75,19 @@
     "04",
     "04"
   ],
+  "teknowgrade pvt.ltd|full stack web development internship": [
+    "03",
+    "06"
+  ],
   "testers hub|software test intern (qa)": [
+    "04",
+    "07"
+  ],
+  "thinknovaa pvt. ltd.|backend developer intern": [
+    "04",
+    "07"
+  ],
+  "thinknovaa pvt. ltd.|machine learning intern": [
     "04",
     "07"
   ],
@@ -83,6 +111,18 @@
     "04",
     "07"
   ],
+  "xander continental llp|data analyst intern": [
+    "03",
+    "06"
+  ],
+  "xander continental llp|data science intern": [
+    "03",
+    "06"
+  ],
+  "xander continental llp|frontend developer intern": [
+    "03",
+    "06"
+  ],
   "yanolja cloud solution|software engineer intern": [
     "12",
     "18"
@@ -92,6 +132,10 @@
     "07"
   ],
   "zenotalent|full stack internship": [
+    "04",
+    "07"
+  ],
+  "zetheta algorithms private limited|data science intern": [
     "04",
     "07"
   ],
