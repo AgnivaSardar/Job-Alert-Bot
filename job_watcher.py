@@ -3012,18 +3012,22 @@ async def main() -> None:
                         await send_telegram_alert(session, bot_token, chat_id, new_jobs)
                     else:
                         boards_ok = sum(
-                            1 for r in logger.all_records
-                            if r.get("raw_jobs_count", 0) > 0
-                            or r.get("canonical_status") in ("verified_api_or_feed", "verified_playwright_dom", "clean_html", "valid_empty_board")
+                            canonical_counts.get(k, 0)
+                            for k in ("verified_api_or_feed", "verified_playwright_dom", "clean_html", "valid_empty_board", "valid_empty_for_interns")
                         )
-                        agg_ok = sum(1 for t in agg_traces if t.get("status") == "ok")
+                        ok_sites = [t.get("source", "") for t in agg_traces if t.get("status") == "ok"]
+                        blocked_sites = [f"{t.get('source', '')} ({t.get('note') or t.get('status')})" for t in agg_traces if t.get("status") != "ok"]
                         filtered_note = f" ({len(raw_new_jobs)} filtered as &lt;8 LPA/duplicate)" if raw_new_jobs else ""
+                        sites_line = f"• Job sites ({len(ok_sites)}/{len(agg_traces)} ok): {html.escape(', '.join(ok_sites) or 'none')}"
+                        if blocked_sites:
+                            sites_line += f"\n• Blocked/WAF ({len(blocked_sites)}): {html.escape(', '.join(blocked_sites))}"
                         await send_telegram_text(
                             session,
                             bot_token,
                             chat_id,
                             f"✅ <b>Job Watcher Scan Complete</b>\n"
-                            f"• Checked <b>{len(companies)}</b> companies ({boards_ok} active) &amp; <b>{agg_ok}/{len(agg_traces)}</b> job sites.\n"
+                            f"• Checked <b>{len(companies)}</b> companies (<b>{boards_ok}</b> active boards).\n"
+                            f"{sites_line}\n"
                             f"• Found <b>0</b> new &gt;= 8 LPA openings for you{filtered_note}.",
                         )
                     warn_lines = []
