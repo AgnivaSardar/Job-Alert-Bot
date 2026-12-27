@@ -213,14 +213,19 @@ def filter_qualified_jobs(jobs: List[Dict[str, str]]) -> List[Dict[str, str]]:
 
 
 def _passes_min_ctc(low_s: str, high_s: str) -> bool:
-    """Drop roles whose known/estimated Low CTC < 8 LPA or High CTC < 9 LPA."""
+    """Require known/estimated Low CTC >= 8 LPA (and High CTC >= 9 LPA) for new Leads."""
+    if not low_s and not high_s:
+        return False
     try:
-        if low_s and float(low_s) < MIN_LOW_CTC_LPA:
+        if low_s:
+            if float(low_s) < MIN_LOW_CTC_LPA:
+                return False
+        else:
             return False
         if high_s and float(high_s) < MIN_CTC_LPA:
             return False
     except ValueError:
-        pass
+        return False
     return True
 
 
@@ -249,6 +254,7 @@ def _clean_url_for_dedup(url: str) -> str:
 _DEDUP_COMPANY_ALIASES = {
     "target corporation": "target",
     "target in india": "target",
+    "normalyze": "proofpoint",
 }
 
 
@@ -590,19 +596,29 @@ def sync_to_gsheet(ordered: List[Dict[str, str]], sheet_id: str = GSHEET_ID) -> 
                 item.get("pay", "Not specified") or "Not specified", dt, st,
                 item.get("low_ctc", ""), item.get("high_ctc", ""),
             ])
-        if len(existing_rows) > 1:
-            try:
-                ws.unmerge_cells(f"A2:A{len(existing_rows)}")
-            except Exception:
-                pass
+        new_rows = max(len(ordered) + 10, len(existing_rows) + 5, 100)
+        ws.resize(rows=new_rows, cols=len(HEADERS))
+        sh.batch_update({
+            "requests": [{
+                "unmergeCells": {
+                    "range": {"sheetId": ws.id, "startRowIndex": 0, "endRowIndex": new_rows, "startColumnIndex": 0, "endColumnIndex": len(HEADERS)}
+                }
+            }]
+        })
         ws.clear()
-        ws.resize(rows=max(len(ordered) + 10, 100), cols=len(HEADERS))
         ws.update(range_name="A1", values=values, value_input_option="RAW")
         if ordered:
             def _hex_to_rgb(hx: str):
                 return {"red": int(hx[0:2], 16) / 255.0, "green": int(hx[2:4], 16) / 255.0, "blue": int(hx[4:6], 16) / 255.0}
 
             reqs = [
+                {
+                    "repeatCell": {
+                        "range": {"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": new_rows, "startColumnIndex": 0, "endColumnIndex": 1},
+                        "cell": {"userEnteredFormat": {"backgroundColor": {"red": 1.0, "green": 1.0, "blue": 1.0}, "textFormat": {"bold": False, "fontSize": 10}}},
+                        "fields": "userEnteredFormat(backgroundColor,textFormat)",
+                    }
+                },
                 {
                     "repeatCell": {
                         "range": {"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": len(ordered) + 1, "startColumnIndex": 7, "endColumnIndex": 9},
