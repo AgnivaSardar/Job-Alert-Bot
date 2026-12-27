@@ -109,10 +109,7 @@
     "target_url": "https://www.zynga.com/jobs/careers/",
     "playwright_required": true
   },
-  "Kernel Foundation": {
-    "ats": "teamtailor",
-    "target_url": "https://www.teamtailor.com/?utm_campaign=poweredby&utm_content=careers.linuxfoundation.org&utm_medium=referral&utm_source=career-site"
-  },
+  "Kernel Foundation": "https://www.linuxfoundation.org/about/careers",
   "CredHive": {
     "ats": "keka",
     "target_url": "https://credhive.keka.com/careers/api/embedjobs/default/active/61905055-3f17-4163-b582-02b5a43d4ba6"
@@ -536,11 +533,7 @@
     "target_url": "https://global.rakuten.com/corp/careers/engineer/",
     "playwright_required": true
   },
-  "IsoCode Labs": {
-    "ats": "playwright_dom",
-    "target_url": "https://careers.isocodelabs.com/#roles",
-    "playwright_required": true
-  },
+  "IsoCode Labs": "https://careers.isocodelabs.com/",
   "Infosys Finacle": {
     "ats": "playwright_dom",
     "target_url": "https://digitalcareers.infosys.com/infosys/global-careers",
@@ -708,5 +701,8 @@
   "Whatfix": {
     "ats": "unknown",
     "target_url": "https://whatfix101.hire.trakstar.com/"
-  }
+  },
+  "OutFindr": "https://outfindr.co/internships/",
+  "Juspay": "https://joinus.juspay.in/",
+  "Menstrupedia": "https://www.menstrupedia.com/careers"
 }

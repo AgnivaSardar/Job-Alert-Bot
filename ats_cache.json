@@ -713,12 +713,6 @@
     "original_url": "https://www.joveo.com/careers/",
     "final_url": "https://www.joveo.com/"
   },
-  "Juspay": {
-    "ats": "unknown",
-    "target_url": "https://juspay.io/careers",
-    "original_url": "https://juspay.io/careers",
-    "final_url": "https://juspay.io/careers"
-  },
   "Kaizenith Technologies": {
     "ats": "unknown",
     "target_url": "https://kaizenithtechnologies.com/careers",
@@ -850,12 +844,6 @@
     "target_url": "https://medtronic.wd1.myworkdayjobs.com/medtroniccareers",
     "original_url": "https://jobs.medtronic.com/",
     "final_url": "https://medtronic.wd1.myworkdayjobs.com/medtroniccareers"
-  },
-  "Menstrupedia": {
-    "ats": "unknown",
-    "target_url": "https://menstrupedia.com/careers",
-    "original_url": "https://menstrupedia.com/careers",
-    "final_url": "https://menstrupedia.com/careers"
   },
   "Meta": {
     "ats": "unknown",
@@ -1006,12 +994,6 @@
     "target_url": "https://otis.wd504.myworkdayjobs.com/REC_Ext_Gateway",
     "original_url": "https://www.otis.com/en/us/careers",
     "final_url": "https://www.otis.com/en/us/careers"
-  },
-  "OutFindr": {
-    "ats": "unknown",
-    "target_url": "https://outfindr.co/careers/",
-    "original_url": "https://outfindr.co/careers/",
-    "final_url": "https://outfindr.co/careers/"
   },
   "Ovelo Solutions": {
     "ats": "unknown",
