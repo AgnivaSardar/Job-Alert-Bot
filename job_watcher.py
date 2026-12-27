@@ -3010,6 +3010,22 @@ async def main() -> None:
                 if bot_token and chat_id:
                     if new_jobs:
                         await send_telegram_alert(session, bot_token, chat_id, new_jobs)
+                    else:
+                        boards_ok = sum(
+                            1 for r in logger.all_records
+                            if r.get("raw_jobs_count", 0) > 0
+                            or r.get("canonical_status") in ("verified_api_or_feed", "verified_playwright_dom", "clean_html", "valid_empty_board")
+                        )
+                        agg_ok = sum(1 for t in agg_traces if t.get("status") == "ok")
+                        filtered_note = f" ({len(raw_new_jobs)} filtered as &lt;8 LPA/duplicate)" if raw_new_jobs else ""
+                        await send_telegram_text(
+                            session,
+                            bot_token,
+                            chat_id,
+                            f"✅ <b>Job Watcher Scan Complete</b>\n"
+                            f"• Checked <b>{len(companies)}</b> companies ({boards_ok} active) &amp; <b>{agg_ok}/{len(agg_traces)}</b> job sites.\n"
+                            f"• Found <b>0</b> new &gt;= 8 LPA openings for you{filtered_note}.",
+                        )
                     warn_lines = []
                     if WORKDAY_BREAKER_TRIPPED:
                         warn_lines.append("• Workday circuit breaker tripped (Cloudflare/429)")
